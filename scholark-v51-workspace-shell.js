@@ -112,7 +112,7 @@
 
   let side,main,home,toggle,sidebarActions,nativeHost=null,nativeTimer=null;
   const state={active:'dashboard'};
-  let workspaceEntryEpoch=0,homeTransitionEpoch=0,workspaceEntryTimer=0,workspaceEntryFailsafe=0;
+  let workspaceEntryEpoch=0,homeTransitionEpoch=0,workspaceEntryTimer=0,workspaceEntryFailsafe=0,workspaceEntryFinishing=0;
   const DASHBOARD_SOURCE={
     kicker:'YOUR WORLD. YOUR NEXT STEP.',
     title:'Your next breakthrough starts here.',
@@ -399,9 +399,9 @@
   function workspaceEntryBusy(){return document.documentElement.classList.contains('scholark-workspace-entering')}
   function beginWorkspaceEntry(reason='route'){
     if(!workspaceRoute())return 0;
+    if(workspaceEntryBusy())return Number(document.documentElement.dataset.scholarkWorkspaceEntry||workspaceEntryEpoch)||workspaceEntryEpoch||1;
     ownWorkspaceTopbar();
     build();
-    if(workspaceEntryBusy())return Number(document.documentElement.dataset.scholarkWorkspaceEntry||workspaceEntryEpoch)||workspaceEntryEpoch||1;
     const homeLayer=$('#v29-home-layer');
     const canonicalWorkspace=document.body.classList.contains('v51-workspace')&&document.documentElement.classList.contains('v51-workspace-root')&&(!homeLayer||homeLayer.hidden||homeLayer.getAttribute('aria-hidden')==='true');
     // Delayed Home repair callbacks may momentarily restore a public-home class.
@@ -416,7 +416,7 @@
     clearTimeout(workspaceEntryTimer);clearTimeout(workspaceEntryFailsafe);
     workspaceEntryFailsafe=setTimeout(()=>{if(epoch===workspaceEntryEpoch&&workspaceRoute()&&workspaceEntryBusy())finishWorkspaceEntry(epoch)},2200);
     document.documentElement.classList.add('scholark-workspace-entering');
-    document.body.classList.remove('v55-public-home','v81-home');
+    document.body.classList.remove('v55-public-home','v81-home','v280-home-rebuild');
     document.documentElement.classList.remove('v55-public-home');
     document.body.classList.add('v51-workspace');document.documentElement.classList.add('v51-workspace-root');
     if(homeLayer){homeLayer.hidden=true;homeLayer.setAttribute('aria-hidden','true')}
@@ -429,7 +429,9 @@
     return epoch;
   }
   async function finishWorkspaceEntry(epoch){
-    if(!epoch||epoch!==workspaceEntryEpoch||!workspaceRoute())return false;
+    if(!epoch||epoch!==workspaceEntryEpoch||!workspaceRoute()||!workspaceEntryBusy()||workspaceEntryFinishing===epoch)return false;
+    workspaceEntryFinishing=epoch;
+    clearTimeout(workspaceEntryTimer);workspaceEntryTimer=0;
     let healthy=false,error='';
     try{
       const started=performance.now();
@@ -462,7 +464,9 @@
       try{resetDashboardCanonical();renderLevels();syncWorkspaceLanguage(main,true)}catch{}
       return false;
     }finally{
+      if(workspaceEntryFinishing===epoch)workspaceEntryFinishing=0;
       if(epoch===workspaceEntryEpoch&&workspaceRoute()){
+        document.body.classList.remove('v280-home-rebuild');
         document.body.classList.add('v51-workspace');document.documentElement.classList.add('v51-workspace-root');
         ownWorkspaceTopbar();
         clearTimeout(workspaceEntryFailsafe);workspaceEntryFailsafe=0;
@@ -474,9 +478,8 @@
     }
   }
   function scheduleWorkspaceEntryFinish(epoch){
-    if(!epoch)return;
-    clearTimeout(workspaceEntryTimer);
-    workspaceEntryTimer=setTimeout(()=>finishWorkspaceEntry(epoch),0);
+    if(!epoch||workspaceEntryFinishing===epoch||workspaceEntryTimer)return;
+    workspaceEntryTimer=setTimeout(()=>{workspaceEntryTimer=0;finishWorkspaceEntry(epoch)},0);
   }
 
   function card(id,ic,title,desc,primary=false){const inactive=INACTIVE.has(id);return `<button class="v51-card ${primary?'primary':''} ${inactive?'inactive':''}" data-v51-tool="${id}" ${inactive?'data-v51-inactive="1" aria-disabled="true"':''}><span class="icon">${workspaceIcon(id,ic)}</span><h3>${title}</h3>${inactive?'':'<p>'+desc+'</p>'}<b>${inactive?'COMING SOON':'OPEN '+title.toUpperCase()+' →'}</b></button>`}
@@ -769,7 +772,7 @@
   }
   function goHome(){
     clearModes();
-    const homeEpoch=++homeTransitionEpoch;workspaceEntryEpoch++;clearTimeout(workspaceEntryTimer);clearTimeout(workspaceEntryFailsafe);workspaceEntryFailsafe=0;
+    const homeEpoch=++homeTransitionEpoch;workspaceEntryEpoch++;clearTimeout(workspaceEntryTimer);workspaceEntryTimer=0;clearTimeout(workspaceEntryFailsafe);workspaceEntryFailsafe=0;
     document.documentElement.classList.remove('scholark-workspace-entering');delete document.documentElement.dataset.scholarkWorkspaceEntry;
     document.body.classList.remove('v51-workspace','v51-collapsed','v51-native','v51-studio','v51-pro','v51-schools','v51-study','v51-book','v41-studio-open');document.documentElement.classList.remove('v51-workspace-root');
     if(main){main.style.removeProperty('display');qsa('.v51-page',main).forEach(p=>{p.style.removeProperty('display');p.classList.remove('active')});const fallback=$('#v51-fallback',main);if(fallback)fallback.innerHTML=''}
