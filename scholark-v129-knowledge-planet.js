@@ -3,7 +3,10 @@
 if (window.__SCHOLAVERUM_R299_PLANET__) return;
 const VERSION='r299-knowledge-planet-eclipse';
 const $=(s,r=document)=>r.querySelector(s);
-const home=()=>!!document.body?.classList.contains('v280-home-rebuild')&&!!$('#v280-editorial-home');
+const landingRoute=()=>/^(?:|home|start|pricing)$/i.test(String(location.hash||'').replace(/^#/,'').split(/[?&]/)[0].replace(/\/+$/,''));
+const home=()=>landingRoute()&&!!document.body?.classList.contains('v280-home-rebuild')&&!!$('#v280-editorial-home');
+// Account and privacy dialogs take priority over decorative rendering.
+const accountModalOpen=()=>!!(document.getElementById('v72-modal')?.classList.contains('open')||document.getElementById('v116-dialog')?.classList.contains('open'));
 const reduced=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const mobile=()=>innerWidth<700;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -237,6 +240,7 @@ function paint(seconds){
 function loop(now){
  raf=0;
  if(!inView||!home()||document.hidden||!stage?.isConnected)return;
+ if(accountModalOpen()){raf=requestAnimationFrame(loop);return}
  if(now-prevFrame<32&&!reduced()){raf=requestAnimationFrame(loop);return}
  prevFrame=now;
  size();
