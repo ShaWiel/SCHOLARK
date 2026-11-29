@@ -9,6 +9,8 @@ const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 const reduce=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const landingRoute=()=>window.__SCHOLARK_ROUTES__?.isLanding?.()??(/^(?:|home|start|pricing)$/i.test(String(location.hash||'').replace(/^#/,'').split(/[?&]/)[0].replace(/\/+$/,'')));
 const home=()=>landingRoute()&&!!document.body?.classList.contains('v280-home-rebuild')&&!!$('#v280-editorial-home');
+// Account and privacy dialogs take priority over decorative rendering.
+const accountModalOpen=()=>!!(document.getElementById('v72-modal')?.classList.contains('open')||document.getElementById('v116-dialog')?.classList.contains('open'));
 const mobile=()=>innerWidth<760;
 const cfg={
  arki:{name:'Intelligence Core',shade:'#9b65f8',light:'#c9ff6a',base:'#09081c',mid:'#27163f',accent:'#e6b9ff',stars:101},
@@ -445,6 +447,7 @@ function renderOnce(now){
 }
 function loop(now){
  raf=0;if(document.hidden||!home()){state.visible=false;return}
+ if(accountModalOpen()){state.visible=false;raf=requestAnimationFrame(loop);return}
  const inView=cardInView||theaterInView;state.visible=inView;
  if(!inView)return;
  const minInterval=mobile()?90:42;
