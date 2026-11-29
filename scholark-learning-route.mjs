@@ -442,7 +442,9 @@ function scholarkPublicFactResult(p){
   const ageIntent=founder&&/(?:\b(?:age|aged|old|leeftijd|oud|edad|alter|idade)\b|âge)/i.test(prompt);
   const creationAge=ageIntent&&/(?:created|founded|built|started|when he made|when he was|at (?:creation|founding)|toen|oprichtte|bouwde|maakte|cre[oó]|fund[oó]|cr[eé][aé]|gr[üu]ndete|construiu)/i.test(prompt);
   const startIntent=/(?:when\s+.*(?:start|creat|found|build|develop)|wanneer\s+.*(?:begon|gestart|gemaakt|opgericht|gebouwd)|cu[aá]ndo\s+.*(?:cre|fund|empez)|quand\s+.*(?:cr[eé]|commenc)|wann\s+.*(?:gegr[üu]nd|entwick|begann)|quando\s+.*(?:cri|começ|fund))/.test(lower)&&!ageIntent;
-  const plansIntent=founder&&/\b(?:plans?|roadmap|future|vision|ambitions?|plannen|toekomst|visie|futuro|avenir|zukunft|plano|objetivo)\b/i.test(prompt);
+  const plansIntent=founder&&/\b(?:plans?|roadmap|future|vision|ambitions?|goals?|objectives?|next steps|plannen|toekomst|visie|doelen|ambities|futuro|avenir|zukunft|plano|objetivo)\b/i.test(prompt);
+  const whyIntent=founder&&/(?:why\b.*(?:creat|build|start|develop|found)|motivations?|inspirations?|purpose|waarom\b.*(?:maak|bouw|begin|ontwikkel)|motivatie|inspiratie|pourquoi|por qu[eé]|warum)/i.test(prompt);
+  const originIntent=founder&&/(?:where\b.*\bfrom\b|country\b.*\bfrom\b|nationality|origin|afkomst|waar\b.*\bvandaan\b|origine|origen|herkunft)/i.test(prompt);
   const appearanceIntent=founder&&/(public\s+(?:appearance|event)|in public|appear|interview|hear from|hear .*him|announcement|statement|speech|press|openbaar|publiek|verschijn|horen|aankondig|verklaring|entrevista|aparici[oó]n|apparition|öffent|aparição)/i.test(prompt);
   // Do not steal general coding, writing or support requests merely because they mention the product.
   const deliverable=/^(?:write|draft|translate|rewrite|create|build|design|code|generate|compare|debug|fix|schrijf|vertaal|maak|bouw|ontwerp|vergelijk|verbeter)\b/i.test(prompt);
@@ -483,9 +485,10 @@ function scholarkPublicFactResult(p){
       if(!creationAge||/(?:current|now|today|currently|nu|huidig|tegenwoordig|actual|actuel|heute|jetzt|atual)/i.test(prompt))parts.push(extra.age(age));
     }
     if(plansIntent)parts.push(extra.plans);
+    if(whyIntent||originIntent)parts.push(copy.owner);
     if(appearanceIntent)parts.push(extra.appear);
     if(startIntent)parts.push(extra.started);
-    if(ownerIntent&&!ageIntent&&!plansIntent&&!appearanceIntent&&!startIntent)parts.push(durationIntent?copy.both:copy.owner);
+    if(ownerIntent&&!ageIntent&&!plansIntent&&!appearanceIntent&&!startIntent&&!whyIntent&&!originIntent)parts.push(durationIntent?copy.both:copy.owner);
     else if(durationIntent&&!startIntent&&!ageIntent)parts.push(copy.duration);
     const profiles=socialIntent?copy.profiles:'';if(profiles)parts.push(profiles);
     if(parts.length)answer=parts.join('\n\n');
@@ -1146,18 +1149,20 @@ function providerTimeBudget(p,desiredMs){
 
 function validateGeneratedAnswer(mode,p,result){
   if(mode!=='general_ai'&&mode!=='tutor')return true;
-  const answer=String(result?.answer||'').trim();
-  if(!answer||typeof result!=='object'){
+  const answer=typeof result?.answer==='string'?result.answer.trim():'';
+  if(!answer||typeof result!=='object'||Array.isArray(result)){
     const e=new Error('Provider returned no usable answer');e.code='AI_INCOMPLETE_RESPONSE';throw e;
   }
   if(mode==='tutor'){
-    if(!Array.isArray(result.steps)||!result.steps.some(x=>String(x||'').trim())){
+    const prompt=String(p?.prompt||'');
+    const requiresSteps=/\b(?:solve|calculate|derive|prove|step by step|work out|bereken|los op|bewijs|stap voor stap)\b/i.test(prompt)||String(p?.tutorMode||'')==='assignment_coach';
+    if(!Array.isArray(result.steps)||(requiresSteps&&!result.steps.some(x=>String(x||'').trim()))){
       const e=new Error('Tutor response lacked a step-by-step explanation');e.code='AI_INCOMPLETE_RESPONSE';throw e;
     }
   }
   const prompt=String(p?.prompt||'');
   const wantsHtml=mode==='general_ai'&&/(?:make|create|build|generate|design|maak|bouw|cre[eë]er|schrijf)\b[\s\S]{0,100}\b(?:html|website|webpage|web page|webpagina|mini-site|interactive page)\b/i.test(prompt);
-  if(wantsHtml&&!/\`\`\`html\s*[\s\S]*<\s*(?:!doctype|html|head|body|style|main|div|section)\b/i.test(answer)){
+  if(wantsHtml&&!/\`\`\`html\s*[\s\S]*<\s*(?:!doctype|html|head|body|style|main|div|section)\b[\s\S]*\`\`\`/i.test(answer)){
     const e=new Error('HTML request did not include a usable in-chat artifact');e.code='AI_INCOMPLETE_HTML';throw e;
   }
   return true;
@@ -1213,7 +1218,11 @@ async function generate(mode,p){
     return out;
   };
   if(/^(1|true|yes|on)$/i.test(String(process.env.SCHOLARK_TEST_MODE||''))&&mode!=='translate_ui')return finalize(scholarkTestFallback(mode,p),STUDY_CACHE_LOCAL_TTL);
-  if(mode==='general_ai'&&p.webSearch===true)p._webSources=await arkiWebSearch(p.prompt);
+  if(mode==='general_ai'&&p.webSearch===true){
+    // The founder's approved information is local; never send questions seeking his private data to search providers.
+    const founderMention=/\b(?:shakur|wielson)\b/i.test(String(p.prompt||''))||(/\b(?:founder|owner|oprichter|eigenaar)\b/i.test(String(p.prompt||''))&&/\b(?:scholaverum|scholark)\b/i.test(String(p.prompt||'')));
+    if(!founderMention)p._webSources=await arkiWebSearch(p.prompt);
+  }
   const route=learningModels(mode,p),freeOnly=/^(1|true|yes|on)$/i.test(String(process.env.SCHOLARK_FREE_AI_ONLY||'')),hasGemini=Boolean(String(process.env.GEMINI_API_KEY||'').trim()),hasPollinations=isSecret(process.env.POLLINATIONS_API_KEY),hasOpenAI=!freeOnly&&/^sk-/.test(String(process.env.OPENAI_API_KEY||'')),errors=[];
   const hasImages=attachmentImages(p).length>0;
   const deadline=Date.now()+(mode==='general_ai'?160000:mode==='tutor'?170000:180000);
