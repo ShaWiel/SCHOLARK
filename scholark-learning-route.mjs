@@ -423,21 +423,31 @@ function founderAgeAt(birth,at){
 function founderPublicToday(){const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Paramaribo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return parts.year+'-'+parts.month+'-'+parts.day}
 function scholarkPublicFactResult(p){
   const prompt=clean(p?.prompt||''),lower=prompt.toLowerCase();
-  const recent=Array.isArray(p?.history)?p.history.slice(-4).map(x=>clean(x?.content||'')).join(' '):'';
-  const founderFollowUp=/\b(?:he|him|his|hij|hem|zijn)\b/i.test(prompt)&&/\b(?:shakur|wielson)\b/i.test(recent);
+  const history=Array.isArray(p?.history)?p.history.filter(x=>['user','assistant'].includes(x?.role)&&clean(x.content)).slice(-8):[];
+  // A short follow-up inherits the nearest relevant topic, not an arbitrary old mention.
+  const last=history.at(-1),priorUser=[...history].reverse().find(x=>x.role==='user');
+  const recent=[priorUser?.content,last?.content].map(clean).join(' ');
+  const founderTopic=/\b(?:shakur|wielson|(?:scholaverum|scholark).{0,40}(?:founder|owner|creator|oprichter|eigenaar))\b/i;
+  const contextual=/^(?:and\b|what about\b|how about\b|why\b|when\b|where\b|how old\b|tell me more\b|more\b|what else\b|en\b|waarom\b|wanneer\b|waar\b|hoe oud\b|vertel meer\b|meer\b)/i.test(prompt)||/\b(?:he|him|his|hij|hem|zijn)\b/i.test(prompt);
+  const founderFollowUp=contextual&&founderTopic.test(recent)&&!/\b(?:tupac|2pac)\b/i.test(recent);
+  if(/\b(?:tupac|2pac)\b/i.test(prompt)&&!/(scholaverum|scholark|wielson)/i.test(prompt))return null;
   if(!/\b(?:scholaverum|scholark|shakur|wielson)\b/i.test(lower)&&!founderFollowUp)return null;
   const ownerIntent=/(who\s+(owns|created|built|founded|is\s+shakur)|owner|founder|creator|eigenaar|oprichter|wie\s+.*(?:scholaverum|scholark|shakur)|achter\s+scholark|propietari[oa]|dueñ[oa]|fundador|creador|propri[eé]taire|fondateur|cr[eé]ateur|besitzer|gründer|eigentuemer|eigentümer|dono|propriet[aá]rio|fundador|criador)/i.test(prompt);
   const durationIntent=/(how\s+long|how\s+much\s+time|build\s+time|development\s+time|took\s+to\s+(make|build)|hoe\s+lang|hoeveel\s+tijd|bouwtijd|ontwikkelingstijd|cu[aá]nto\s+tiempo|temps\s+.*(construire|cr[eé]er)|combien\s+de\s+temps|wie\s+lange|entwicklungszeit|quanto\s+tempo|tempo\s+.*(criar|construir))/i.test(prompt);
   const ownerWords=/(shakur|wielson|owner|eigenaar|founder|oprichter|propietari[oa]|fundador|propri[eé]taire|fondateur|besitzer|gründer|dono|propriet[aá]rio)/i;
   const founder=ownerWords.test(prompt)||founderFollowUp;
-  const socialIntent=!/(private|privé|privado|privat)/i.test(prompt)&&/(where\s+.*(?:find|follow|more\s+info|information)|more\s+(?:info|information)|social\s+media|tiktok|instagram|public\s+(?:account|profile)|meer\s+(?:info|informatie)|waar\s+.*(?:vinden|volgen)|sociale\s+media|account|profiel)/i.test(prompt);
+  const socialIntent=!/(private|privé|privado|privat)/i.test(prompt)&&/(where\s+.*(?:find|follow|more\s+info|information)|how\s+.*follow|social\s+media|tiktok|instagram|public\s+(?:account|profile)|waar\s+.*(?:vinden|volgen)|sociale\s+media|account|profiel)/i.test(prompt);
+  const overviewIntent=founder&&/(?:tell\s+me\s+(?:more|everything|about)|more\s+(?:about|info|information)|what\s+(?:else|do you know)|who\s+is|biography|background|introduce|about\s+(?:shakur|him|the founder)|vertel\s+(?:me\s+)?(?:meer|alles|over)|meer\s+(?:over|info|informatie)|wie\s+is|achtergrond|biograf|cu[eé]ntame|parle-moi|erz[aä]hl|conte-me)/i.test(prompt)||founderFollowUp&&/^(?:more|tell me more|what else|meer|vertel meer)[?.! ]*$/i.test(prompt);
   const privateIntent=founder&&/(address|adres|where\s+.*live|woon|residence|current\s+location|home\s+location|where\s+.*(?:school|study|studied)|which\s+school|what\s+school|school\s+.*(?:attend|go to)|school\s+van|naar\s+school|school\s+.*(?:gaat|zit)|university|college|opleiding|phone|telefoon|email|e-mail|birthday|birth\s*date|date\s+of\s+birth|geboortedatum|verjaardag|family|familie|private\s+account|priv[eé]\s+account|direcci[oó]n|tel[eé]fono|familia|adresse|t[eé]l[eé]phone|famille|anschrift|telefon|familie|endere[cç]o|telefone|fam[ií]lia|escuela|école|schule|escola)/i.test(prompt);
-  const ageIntent=founder&&/\b(?:age|aged|old|leeftijd|oud|edad|âge|alter|idade)\b/i.test(prompt);
+  const ageIntent=founder&&/(?:\b(?:age|aged|old|leeftijd|oud|edad|alter|idade)\b|âge)/i.test(prompt);
   const creationAge=ageIntent&&/(?:created|founded|built|started|when he made|when he was|at (?:creation|founding)|toen|oprichtte|bouwde|maakte|cre[oó]|fund[oó]|cr[eé][aé]|gr[üu]ndete|construiu)/i.test(prompt);
   const startIntent=/(?:when\s+.*(?:start|creat|found|build|develop)|wanneer\s+.*(?:begon|gestart|gemaakt|opgericht|gebouwd)|cu[aá]ndo\s+.*(?:cre|fund|empez)|quand\s+.*(?:cr[eé]|commenc)|wann\s+.*(?:gegr[üu]nd|entwick|begann)|quando\s+.*(?:cri|começ|fund))/.test(lower)&&!ageIntent;
   const plansIntent=founder&&/\b(?:plans?|roadmap|future|vision|ambitions?|plannen|toekomst|visie|futuro|avenir|zukunft|plano|objetivo)\b/i.test(prompt);
-  const appearanceIntent=founder&&/(public|appear|interview|hear from|hear .*him|announcement|statement|speech|press|openbaar|publiek|verschijn|horen|aankondig|verklaring|entrevista|aparici[oó]n|apparition|öffent|aparição)/i.test(prompt)&&!socialIntent;
-  if(!ownerIntent&&!durationIntent&&!privateIntent&&!socialIntent&&!ageIntent&&!plansIntent&&!appearanceIntent&&!startIntent&&!founder)return null;
+  const appearanceIntent=founder&&/(public\s+(?:appearance|event)|in public|appear|interview|hear from|hear .*him|announcement|statement|speech|press|openbaar|publiek|verschijn|horen|aankondig|verklaring|entrevista|aparici[oó]n|apparition|öffent|aparição)/i.test(prompt);
+  // Do not steal general coding, writing or support requests merely because they mention the product.
+  const deliverable=/^(?:write|draft|translate|rewrite|create|build|design|code|generate|compare|debug|fix|schrijf|vertaal|maak|bouw|ontwerp|vergelijk|verbeter)\b/i.test(prompt);
+  if(!privateIntent&&deliverable)return null;
+  if(!ownerIntent&&!durationIntent&&!privateIntent&&!socialIntent&&!ageIntent&&!plansIntent&&!appearanceIntent&&!startIntent&&!overviewIntent&&!founder)return null;
 
   const lang=clean(p?.language||'English').toLowerCase();
   const code=/dutch|nederlands|\bnl\b/.test(lang)?'nl':/spanish|español|\bes\b/.test(lang)?'es':/french|français|francais|\bfr\b/.test(lang)?'fr':/german|deutsch|\bde\b/.test(lang)?'de':/portuguese|português|portugues|\bpt\b/.test(lang)?'pt':'en';
@@ -460,7 +470,29 @@ function scholarkPublicFactResult(p){
     de:{age:a=>a===null?'Sein aktuelles Alter ist öffentlich nicht bestätigt.':`Shakur Wielson ist ${a} Jahre alt.`,creation:a=>a===null?'Sein Alter bei der Gründung ist öffentlich nicht bestätigt.':`Er war ${a} Jahre alt, als er im August 2026 mit der Entwicklung von SCHOLAVERUM begann.`,started:"Shakur begann im August 2026 im Alter von 16 Jahren mit der Entwicklung von SCHOLAVERUM.",plans:'Seine Vision ist ein integrierter, zugänglicher, zuverlässiger und sicherer Lernarbeitsplatz. Zukünftige Termine sind nicht garantiert.',appear:'Es gibt keinen bestätigten Termin für einen öffentlichen Auftritt, ein Interview oder eine Ankündigung.',unknown:'Ich teile nur bestätigte öffentliche Informationen.'},
     pt:{age:a=>a===null?'A sua idade atual não está confirmada publicamente.':`Shakur Wielson tem ${a} anos.`,creation:a=>a===null?'A sua idade ao criar SCHOLAVERUM não está confirmada publicamente.':`Tinha ${a} anos quando começou a desenvolver SCHOLAVERUM em agosto de 2026.`,started:"Shakur começou a desenvolver o SCHOLAVERUM em agosto de 2026, aos 16 anos.",plans:'A sua visão é um espaço de estudo integrado, acessível, fiável e seguro. Não há datas futuras garantidas.',appear:'Não existe uma data confirmada para uma aparição, entrevista ou anúncio público.',unknown:'Partilho apenas informações públicas confirmadas.'}
   }[code];
-  const answer=privateIntent?copy.private:ageIntent?(creationAge?extra.creation(atCreation):extra.age(age)):plansIntent?extra.plans:appearanceIntent?extra.appear+' '+copy.profiles:socialIntent?copy.profiles:startIntent?extra.started:(ownerIntent&&durationIntent?copy.both:ownerIntent?copy.owner:durationIntent?copy.duration:copy.owner+' '+extra.unknown);
+  // Explicit privacy requests take precedence over public profile requests. Only public facts enter the response.
+  let answer;
+  if(privateIntent)answer=copy.private;
+  else if(overviewIntent){
+    answer=[copy.owner,extra.started,age===null?'':extra.age(age),copy.duration,extra.plans,extra.appear].filter(Boolean).join('\n\n');
+    if(socialIntent)answer+='\n\n'+copy.profiles;
+  }else{
+    const parts=[];
+    if(ageIntent){
+      if(creationAge)parts.push(extra.creation(atCreation));
+      if(!creationAge||/(?:current|now|today|currently|nu|huidig|tegenwoordig|actual|actuel|heute|jetzt|atual)/i.test(prompt))parts.push(extra.age(age));
+    }
+    if(plansIntent)parts.push(extra.plans);
+    if(appearanceIntent)parts.push(extra.appear);
+    if(startIntent)parts.push(extra.started);
+    if(ownerIntent&&!ageIntent&&!plansIntent&&!appearanceIntent&&!startIntent)parts.push(durationIntent?copy.both:copy.owner);
+    else if(durationIntent&&!startIntent&&!ageIntent)parts.push(copy.duration);
+    const profiles=socialIntent?copy.profiles:'';if(profiles)parts.push(profiles);
+    if(parts.length)answer=parts.join('\n\n');
+    else if(founder)answer=extra.unknown+'\n\n'+copy.owner+' '+extra.started;
+    else answer=copy.duration;
+  }
+  // Keep the deterministic public facts provider stable for credit handling and health checks.
   return{ok:true,provider:'scholark-public-facts',model:'public-product-facts-v2',tier:'system',result:{title:copy.title,answer,suggestedFollowUps:copy.follow}};
 }
 
