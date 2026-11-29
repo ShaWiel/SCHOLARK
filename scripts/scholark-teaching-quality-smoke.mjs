@@ -316,3 +316,10 @@ assert.doesNotThrow(()=>requireComplete('fixture','STOP'));
 assert.doesNotThrow(()=>requireComplete('fixture','completed'));
 assert.equal(askFounder('What about the weather?','English',[{role:'user',content:'Who is Shakur?'},{role:'assistant',content:'Shakur Wielson founded SCHOLAVERUM.'}]),'');
 assert.equal(askFounder('Can you write a Python script for SCHOLAVERUM?'),'');
+
+const arithmeticStart=route.indexOf('function verifiedArithmetic('),arithmeticEnd=route.indexOf('function userPayload(',arithmeticStart);
+assert.ok(arithmeticStart>=0&&arithmeticEnd>arithmeticStart);
+const arithmetic=vm.runInNewContext(route.slice(arithmeticStart,arithmeticEnd)+'\nverifiedArithmetic');
+for(const [q,exact] of [['What is 0.1 + 0.2?','3/10'],['bereken (8 - 2) × 3','18'],['1/3 + 1/6','1/2'],['2 + 3 * 4','14'],['-2 * (3 - 5)','4'],['8 / -4','-2'],['1 / 7','1/7']])assert.equal(arithmetic(q)?.exact,exact,q);
+for(const q of ['1 / 0','x + 3','solve 2x = 4','2 ** 10000','1;process.exit()','(1+2','1 2 + 3','a'.repeat(500),'1'.repeat(200)+'+2'])assert.equal(arithmetic(q),null,q);
+console.log('SCHOLAVERUM EXACT ARITHMETIC GROUNDING PASS');
