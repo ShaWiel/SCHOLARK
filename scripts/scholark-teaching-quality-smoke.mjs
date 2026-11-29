@@ -307,3 +307,12 @@ assert.equal(validate('general_ai',{prompt:'Create an HTML website'},{answer:'\x
 assert.equal(validate('tutor',{prompt:'What is osmosis?'},{answer:'Movement of water through a selectively permeable membrane.',steps:[]}),true);
 assert.throws(()=>validate('tutor',{prompt:'Solve this step by step'},{answer:'x = 3',steps:[]}),e=>e.code==='AI_INCOMPLETE_RESPONSE');
 console.log('SCHOLAVERUM AI REQUEST COVERAGE PASS');
+
+const completeStart=route.indexOf('function requireCompleteProviderOutput('),completeEnd=route.indexOf('function parseText(',completeStart);
+assert.ok(completeStart>=0&&completeEnd>completeStart);
+const requireComplete=vm.runInNewContext(route.slice(completeStart,completeEnd)+'\nrequireCompleteProviderOutput');
+for(const reason of ['length','MAX_TOKENS','max_output_tokens','incomplete']) assert.throws(()=>requireComplete('fixture',reason),e=>e.code==='AI_INCOMPLETE_RESPONSE');
+assert.doesNotThrow(()=>requireComplete('fixture','STOP'));
+assert.doesNotThrow(()=>requireComplete('fixture','completed'));
+assert.equal(askFounder('What about the weather?','English',[{role:'user',content:'Who is Shakur?'},{role:'assistant',content:'Shakur Wielson founded SCHOLAVERUM.'}]),'');
+assert.equal(askFounder('Can you write a Python script for SCHOLAVERUM?'),'');
