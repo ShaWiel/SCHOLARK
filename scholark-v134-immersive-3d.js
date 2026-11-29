@@ -453,8 +453,8 @@ function draw(obj,stamp,force){
  gl.uniform1f(uniforms.introProgress,hero&&!REDUCED()?(window.__SCHOLAVERUM_R299_PLANET__?.state?.().progress??12):12);
  gl.uniform1f(uniforms.quality,small?.55:.94);
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
- const err=gl.getError();
- if(err!==gl.NO_ERROR)return;
+ // getError may synchronize with the GPU; validate only the first frame.
+ if(!obj.ready&&gl.getError()!==gl.NO_ERROR)return;
  if(!obj.ready){obj.ready=true;host.classList.add('v307-has-gpu');host.dataset.v307Gpu='1';if(obj.key==='cosmos'){host.dataset.v308Planet='celestial-homeworld';host.dataset.v309Hero='photoreal-eclipse';}}
  obj.lastSize=w+'x'+h+'-'+scene;obj.lastFrame=stamp;
 }
@@ -469,17 +469,22 @@ function clear(){
  }
  stages.clear();mountedRoot=null;
 }
-function tick(now){
+let sceneCursor=0;
+function tick(now) {
  raf=0;if(!HOME()||!mountedRoot?.isConnected||document.hidden)return;
  const interval=innerWidth<760?115:58;
  if(now-previous<interval&&!REDUCED()){raf=requestAnimationFrame(tick);return}
  previous=now;
- let active=0;
- for(const obj of stages.values()){
-  if(!obj.visible)continue;
-  active++;try{draw(obj,now,false)}catch(e){console.warn('[SCHOLAVERUM] GPU scene using fallback',e);obj.visible=false;obj.node.parentElement?.classList.remove('v307-has-gpu');}
- }
- if(active&&!REDUCED())raf=requestAnimationFrame(tick);
+ const visible=[...stages.values()].filter(o=>o.visible&&!o.failed);
+ if(!visible.length)return;
+ // Bound the GPU work to one scene per tick, including deferred shader compilation.
+ // Avoid compiling a batch of contexts inside an IntersectionObserver callback.
+ const needs=REDUCED()?visible.filter(o=>!o.ready||!o.lastSize):visible;
+ if(!needs.length)return;
+ const slot=needs[sceneCursor++%needs.length];
+ try{const obj=prime(slot);if(obj){draw(obj,now,false);if(REDUCED()&&!obj.ready){obj.failed=true;obj.visible=false}}}
+ catch(e){console.warn('[SCHOLAVERUM] GPU scene using fallback',e);slot.failed=true;slot.visible=false;slot.node.parentElement?.classList.remove('v307-has-gpu')}
+ if(!REDUCED()||[...stages.values()].some(o=>o.visible&&!o.failed&&(!o.ready||!o.lastSize)))raf=requestAnimationFrame(tick);
 }
 function wake(){if(!HOME()||document.hidden)return;if(!raf)raf=requestAnimationFrame(tick)}
 /* Compile GPU programs only when a feature enters the viewport. Eight eager contexts
@@ -487,8 +492,9 @@ function wake(){if(!HOME()||document.hidden)return;if(!raf)raf=requestAnimationF
 function prime(slot){
  if(!slot||!slot.node?.isConnected)return null;
  if(slot.gl)return slot;
+ if(slot.failed)return null;
  const active=init(slot.node,slot.key);
- if(!active){slot.visible=false;return null}
+ if(!active){slot.visible=false;slot.failed=true;return null}
  active.visible=slot.visible;stages.set(slot.node,active);
  return active;
 }
@@ -499,12 +505,12 @@ function attach(host,key,role){
  const slot={node,key,gl:null,visible:false,ready:false,lastSize:''};stages.set(node,slot);
  node.addEventListener('webglcontextlost',e=>{
   e.preventDefault();const current=stages.get(node);
-  if(current){current.visible=false;current.ready=false}
+  if(current){current.visible=false;current.ready=false;current.failed=true}
   host.classList.remove('v307-has-gpu');delete host.dataset.v307Gpu;
  },{passive:false});
  node.addEventListener('webglcontextrestored',()=>{stages.delete(node);node.remove();attach(host,key,role);wake()});
  if(watcher)watcher.observe(host);
- else{slot.visible=true;const active=prime(slot);if(active)draw(active,performance.now(),true)}
+ else{slot.visible=true;wake()}
 }
 function decorateTools(root){
  const keys=['arki','tutor','planner','flashcards','progress','schools'];
@@ -545,7 +551,7 @@ function mount(){
   watcher=new IntersectionObserver(entries=>{for(const e of entries){
    for(const slot of stages.values())if(slot.node.parentElement===e.target){
     slot.visible=e.isIntersecting;
-    if(slot.visible){const active=prime(slot);if(active){active.visible=true;draw(active,performance.now(),true)}}
+    // Visibility only queues work; tick compiles/draws one scene at a time.
    }
   }wake();},{rootMargin:'80px 0px',threshold:0});
  }
