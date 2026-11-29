@@ -167,12 +167,15 @@
   }
   async function runTutor(){
     if(tutorPendingByOwner.has(tutorOwner()))return;
-    const q=$('#v52-tutor-q'),chat=$('#v52-chat'),btn=$('#v52-tutor-send'),attachmentApi=window.__SCHOLARK_CHAT_ATTACHMENTS__,attachments=attachmentApi?.get?.('tutor')||[],attachmentMeta=attachmentApi?.meta?.('tutor')||[],typedPrompt=multiline(q?.value);
+    const q=$('#v52-tutor-q'),chat=$('#v52-chat'),btn=$('#v52-tutor-send'),attachmentApi=window.__SCHOLARK_CHAT_ATTACHMENTS__,attachments=attachmentApi?.get?.('tutor')||[],attachmentMeta=attachmentApi?.meta?.('tutor')||[],typedPrompt=String(q?.value??'').trim();
     if(attachmentApi?.busy?.('tutor')){q?.focus();return}
     if(!typedPrompt&&!attachments.length){q?.focus();return}
     const requestOwner=tutorOwner();
     tutorPendingByOwner.add(requestOwner);
     const requestChatId=window.__SCHOLARK_V120_EXPERIENCE__?.currentTutorId?.()||'';
+    // Capture the actual active chat before the user-message event mutates local history.
+    const priorTurns=window.__SCHOLARK_V120_EXPERIENCE__?.tutorContext?.(requestOwner,requestChatId)||readTutorHistory(requestOwner);
+    const history=priorTurns.slice(-30).map(x=>({role:x.role,content:String(x.text||x.content||'')}));
     const matchesView=()=>tutorOwner()===requestOwner&&(!requestChatId||window.__SCHOLARK_V120_EXPERIENCE__?.currentTutorId?.()===requestChatId);
     const prompt=typedPrompt||'Analyze the attached material and teach me what I need to understand from it.';
     const visiblePrompt=typedPrompt||'Attached material',attachmentHtml=attachmentApi?.messageMarkup?.(attachmentMeta)||'';
@@ -194,11 +197,11 @@
       if(btn&&btn.disabled)btn.textContent='Still thinking…';
     },delay));
     try{
-      const hist=readTutorHistory(requestOwner);
-      const context=hist.slice(-6).map(x=>x.role+': '+String(x.text||'').slice(0,x.role==='assistant'?4200:1800)).join('\n');
+      const hist=history.map(x=>({role:x.role,text:x.content}));
+      const context='';
       const assignment=assignmentContextFor(prompt);
       const tutorMode=assignment.intent?'assignment_coach':(/(?:check my|review my|grade my|mark my|correct my|controleer mijn|beoordeel mijn)/i.test(prompt)?'review_work':/(?:quiz me|test me|practice questions|oefentoets|toets me)/i.test(prompt)?'quiz_coach':/(?:study plan|revision schedule|studieplan|leerplanning)/i.test(prompt)?'study_planner':'teach');
-      const data=await call('tutor',{prompt,context,attachments,tutorMode,assignmentContext:assignment.rows});
+      const data=await call('tutor',{prompt,context,history,attachments,tutorMode,assignmentContext:assignment.rows});
       const r=data.result,full=tutorPlain(r);
       if(matchesView()){wait.innerHTML=tutorHtml(r,data);attachmentApi?.clear?.('tutor')}
       hist.push({role:'user',text:prompt},{role:'assistant',text:full});
