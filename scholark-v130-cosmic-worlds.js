@@ -7,6 +7,7 @@ const landingRoute=()=>/^(?:|home|start|pricing)$/i.test(String(location.hash||'
 const HOME=()=>landingRoute()&&document.body?.classList.contains('v280-home-rebuild')&&document.querySelector('#v280-editorial-home');
 // Account and privacy dialogs take priority over decorative rendering.
 const accountModalOpen=()=>!!(document.getElementById('v72-modal')?.classList.contains('open')||document.getElementById('v116-dialog')?.classList.contains('open'));
+const foregroundBusy=()=>accountModalOpen()||document.documentElement.classList.contains('scholark-language-switching')||document.documentElement.classList.contains('scholark-home-language-adapting');
 const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sceneList=['vision','workspace','arki','tutor','language','focus','schools','final'];
 const worlds=[
@@ -250,7 +251,7 @@ function resizeCanvas(c,limit=2600){
 }
 function heroFrame(now){
  raf=0;if(!visible||document.hidden||!HOME()||!heroCanvas?.isConnected)return;
- if(accountModalOpen()){raf=requestAnimationFrame(heroFrame);return}
+ if(foregroundBusy()){raf=requestAnimationFrame(heroFrame);return}
  if(now-last<42&&!REDUCE()){raf=requestAnimationFrame(heroFrame);return}
  last=now;const target=resizeCanvas(heroCanvas,2400);
  if(target){const [ctx,w,h]=target,still=REDUCE(),key=heroCanvas.width+'x'+heroCanvas.height;
