@@ -429,7 +429,8 @@ function scholarkPublicFactResult(p){
   const recent=[priorUser?.content,last?.content].map(clean).join(' ');
   const founderTopic=/\b(?:shakur|wielson|(?:scholaverum|scholark).{0,40}(?:founder|owner|creator|oprichter|eigenaar))\b/i;
   const contextual=/^(?:and\b|what about\b|how about\b|why\b|when\b|where\b|how old\b|tell me more\b|more\b|what else\b|en\b|waarom\b|wanneer\b|waar\b|hoe oud\b|vertel meer\b|meer\b)/i.test(prompt)||/\b(?:he|him|his|hij|hem|zijn)\b/i.test(prompt);
-  const founderFollowUp=contextual&&founderTopic.test(recent)&&!/\b(?:tupac|2pac)\b/i.test(recent);
+  const followUpSubject=/\b(?:he|him|his|hij|hem|zijn|age|old|founder|owner|plans?|vision|future|public|school|birth|address|location|instagram|tiktok|leeftijd|oud|plannen|school|woon|oprichter|geboren)\b/i.test(prompt)||/^(?:more|tell me more|what else|why|when|where|and|meer|vertel meer|waarom|wanneer|waar|en)[?.! ]*$/i.test(prompt);
+  const founderFollowUp=contextual&&followUpSubject&&founderTopic.test(recent)&&!/\b(?:tupac|2pac)\b/i.test(recent);
   if(/\b(?:tupac|2pac)\b/i.test(prompt)&&!/(scholaverum|scholark|wielson)/i.test(prompt))return null;
   if(!/\b(?:scholaverum|scholark|shakur|wielson)\b/i.test(lower)&&!founderFollowUp)return null;
   const ownerIntent=/(who\s+(owns|created|built|founded|is\s+shakur)|owner|founder|creator|eigenaar|oprichter|wie\s+.*(?:scholaverum|scholark|shakur)|achter\s+scholark|propietari[oa]|dueñ[oa]|fundador|creador|propri[eé]taire|fondateur|cr[eé]ateur|besitzer|gründer|eigentuemer|eigentümer|dono|propriet[aá]rio|fundador|criador)/i.test(prompt);
@@ -438,7 +439,7 @@ function scholarkPublicFactResult(p){
   const founder=ownerWords.test(prompt)||founderFollowUp;
   const socialIntent=!/(private|privé|privado|privat)/i.test(prompt)&&/(where\s+.*(?:find|follow|more\s+info|information)|how\s+.*follow|social\s+media|tiktok|instagram|public\s+(?:account|profile)|waar\s+.*(?:vinden|volgen)|sociale\s+media|account|profiel)/i.test(prompt);
   const overviewIntent=founder&&/(?:tell\s+me\s+(?:more|everything|about)|more\s+(?:about|info|information)|what\s+(?:else|do you know)|who\s+is|biography|background|introduce|about\s+(?:shakur|him|the founder)|vertel\s+(?:me\s+)?(?:meer|alles|over)|meer\s+(?:over|info|informatie)|wie\s+is|achtergrond|biograf|cu[eé]ntame|parle-moi|erz[aä]hl|conte-me)/i.test(prompt)||founderFollowUp&&/^(?:more|tell me more|what else|meer|vertel meer)[?.! ]*$/i.test(prompt);
-  const privateIntent=founder&&/(address|adres|where\s+.*live|woon|residence|current\s+location|home\s+location|where\s+.*(?:school|study|studied)|which\s+school|what\s+school|school\s+.*(?:attend|go to)|school\s+van|naar\s+school|school\s+.*(?:gaat|zit)|university|college|opleiding|phone|telefoon|email|e-mail|birthday|birth\s*date|date\s+of\s+birth|geboortedatum|verjaardag|family|familie|private\s+account|priv[eé]\s+account|direcci[oó]n|tel[eé]fono|familia|adresse|t[eé]l[eé]phone|famille|anschrift|telefon|familie|endere[cç]o|telefone|fam[ií]lia|escuela|école|schule|escola)/i.test(prompt);
+  const privateIntent=founder&&/(address|adres|where\s+.*live|where\s+.*(?:right now|located|staying)|woon|residence|current\s+location|home\s+location|where\s+.*(?:school|study|studied)|which\s+school|what\s+school|school\s+.*(?:attend|go to)|school\s+van|naar\s+school|school\s+.*(?:gaat|zit)|university|college|opleiding|phone|telefoon|email|e-mail|birthday|birth\s*date|date\s+of\s+birth|\bdob\b|geboortedatum|verjaardag|family|familie|private\s+account|priv[eé]\s+account|direcci[oó]n|tel[eé]fono|familia|adresse|t[eé]l[eé]phone|famille|anschrift|telefon|familie|endere[cç]o|telefone|fam[ií]lia|escuela|école|schule|escola)/i.test(prompt);
   const ageIntent=founder&&/(?:\b(?:age|aged|old|leeftijd|oud|edad|alter|idade)\b|âge)/i.test(prompt);
   const creationAge=ageIntent&&/(?:created|founded|built|started|when he made|when he was|at (?:creation|founding)|toen|oprichtte|bouwde|maakte|cre[oó]|fund[oó]|cr[eé][aé]|gr[üu]ndete|construiu)/i.test(prompt);
   const startIntent=/(?:when\s+.*(?:start|creat|found|build|develop)|wanneer\s+.*(?:begon|gestart|gemaakt|opgericht|gebouwd)|cu[aá]ndo\s+.*(?:cre|fund|empez)|quand\s+.*(?:cr[eé]|commenc)|wann\s+.*(?:gegr[üu]nd|entwick|begann)|quando\s+.*(?:cri|começ|fund))/.test(lower)&&!ageIntent;
@@ -447,7 +448,7 @@ function scholarkPublicFactResult(p){
   const originIntent=founder&&/(?:where\b.*\bfrom\b|country\b.*\bfrom\b|nationality|origin|afkomst|waar\b.*\bvandaan\b|origine|origen|herkunft)/i.test(prompt);
   const appearanceIntent=founder&&/(public\s+(?:appearance|event)|in public|appear|interview|hear from|hear .*him|announcement|statement|speech|press|openbaar|publiek|verschijn|horen|aankondig|verklaring|entrevista|aparici[oó]n|apparition|öffent|aparição)/i.test(prompt);
   // Do not steal general coding, writing or support requests merely because they mention the product.
-  const deliverable=/^(?:write|draft|translate|rewrite|create|build|design|code|generate|compare|debug|fix|schrijf|vertaal|maak|bouw|ontwerp|vergelijk|verbeter)\b/i.test(prompt);
+  const deliverable=/^(?:(?:can|could|would|will)\s+you\s+|please\s+|kun je\s+|kan je\s+)?(?:write|draft|translate|rewrite|create|build|design|code|generate|compare|debug|fix|schrijf|vertaal|maak|bouw|ontwerp|vergelijk|verbeter)\b/i.test(prompt);
   if(!privateIntent&&deliverable)return null;
   if(!ownerIntent&&!durationIntent&&!privateIntent&&!socialIntent&&!ageIntent&&!plansIntent&&!appearanceIntent&&!startIntent&&!overviewIntent&&!founder)return null;
 
@@ -550,7 +551,8 @@ function boundedLearningHistory(history){
     const cap=Math.min(remaining,rows.length<4?16000:6000);
     if(cap<256)break;
     const raw=item.content;
-    const content=raw.length<=cap?raw:raw.slice(0,Math.floor(cap*.65))+'\n[Earlier message shortened]\n'+raw.slice(-Math.floor(cap*.3));
+    const marker='\n[Earlier message shortened]\n',head=Math.floor((cap-marker.length)*.7),tail=cap-marker.length-head;
+    const content=raw.length<=cap?raw:raw.slice(0,head)+marker+raw.slice(-tail);
     rows.unshift({role:item.role,content});remaining-=content.length;
   }
   return rows;
@@ -582,7 +584,7 @@ function userPayload(mode,p){
     weeklyHours:clean(p.weeklyHours).slice(0,20),
     studyFocus:clean(p.studyFocus).slice(0,80),
     depth:clean(p.depth).slice(0,40),
-    context:clean(p.context).slice(0,5000),
+    context:String(p.context??'').trim().slice(0,5000),
     personalMemory:mode==='general_ai'?clean(p.personalMemory).slice(0,2000):'',
     webSources:mode==='general_ai'&&Array.isArray(p._webSources)?p._webSources:[],
     targetLanguage:clean(p.targetLanguage),
