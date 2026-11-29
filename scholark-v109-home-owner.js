@@ -53,6 +53,7 @@
     document.documentElement.classList.add('v55-public-home');
     const store=creditStore();
     if(!store&&!document.querySelector('#v29-home-layer')?.isConnected)window.__SCHOLARK_V29_HOME__?.sync?.();
+    if(!store&&document.querySelector('#v29-home-layer')&&!document.querySelector('#v280-editorial-home'))window.dispatchEvent(new Event('scholark:canonical-home-host-ready'));
     if(document.querySelector('#v280-editorial-home'))window.__SCHOLARK_V30_DEMO__?.stop?.();
     quarantineLegacy(document.body||document);
     retiredSelectors.forEach(sel=>$$(sel).forEach(el=>{if(el.closest('#v29-home-layer,#v41-home-pricing,#v55-topbar'))return;el.remove()}));
@@ -86,7 +87,7 @@
   // Coalesce route, visibility and DOM repair bursts instead of repeatedly scanning the entire page.
   let guardTimer=0,followupTimer=0;const requestPrune=(ms=25)=>{if(guardTimer)return;guardTimer=setTimeout(()=>{guardTimer=0;prune()},ms)};
   const schedule=()=>{requestPrune(0);clearTimeout(followupTimer);followupTimer=setTimeout(()=>requestPrune(0),500)};
-  const guard=new MutationObserver(muts=>{if(!publicHome())return;let relevant=false;for(const m of muts){for(const n of m.addedNodes){if(n?.nodeType!==1)continue;if(n.id==='v29-home-layer'||n.matches?.(legacyMarkerSelector)||n.querySelector?.(legacyMarkerSelector)){relevant=true;break}}if(relevant||[...m.removedNodes].some(n=>n?.id==='v29-home-layer'))break}if(relevant)requestPrune()});
+  const guard=new MutationObserver(muts=>{if(!publicHome())return;let relevant=false;for(const m of muts){for(const n of m.addedNodes){if(n?.nodeType!==1)continue;if(n.id==='v29-home-layer'||n.id==='v280-editorial-home'||n.matches?.(legacyMarkerSelector)||n.querySelector?.(legacyMarkerSelector)){relevant=true;break}}if(relevant||[...m.removedNodes].some(n=>n?.id==='v29-home-layer'||n?.id==='v280-editorial-home'))break}if(relevant)requestPrune()});
   const startGuard=()=>{if(document.body)guard.observe(document.body,{childList:true,subtree:true});else addEventListener('DOMContentLoaded',()=>guard.observe(document.body,{childList:true,subtree:true}),{once:true})};startGuard();
   addEventListener('hashchange',schedule);addEventListener('popstate',schedule);addEventListener('pageshow',schedule);
   addEventListener('scholark-return-home',schedule);addEventListener('scholark-runtime-ready',schedule);
