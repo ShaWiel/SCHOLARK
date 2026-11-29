@@ -7,7 +7,8 @@ const $$=(selector,root=document)=>Array.from(root.querySelectorAll(selector));
 const pi=Math.PI,TWO=2*pi;
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 const reduce=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-const home=()=>!!document.body?.classList.contains('v280-home-rebuild')&&!!$('#v280-editorial-home');
+const landingRoute=()=>window.__SCHOLARK_ROUTES__?.isLanding?.()??(/^(?:|home|start|pricing)$/i.test(String(location.hash||'').replace(/^#/,'').split(/[?&]/)[0].replace(/\/+$/,'')));
+const home=()=>landingRoute()&&!!document.body?.classList.contains('v280-home-rebuild')&&!!$('#v280-editorial-home');
 const mobile=()=>innerWidth<760;
 const cfg={
  arki:{name:'Intelligence Core',shade:'#9b65f8',light:'#c9ff6a',base:'#09081c',mid:'#27163f',accent:'#e6b9ff',stars:101},
