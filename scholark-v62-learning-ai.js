@@ -6,7 +6,7 @@
   const $$=(s,r=document)=>[...r.querySelectorAll(s)];
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
-  const multiline=s=>String(s??'').replace(/\r\n?/g,'\n').replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+  const multiline=s=>String(s??'').replace(/\r\n?/g,'\n').trim();
   const LANG={nl:'Dutch',en:'English',es:'Spanish',fr:'French',de:'German',pt:'Portuguese',it:'Italian',ar:'Arabic',hi:'Hindi',zh:'Chinese',ja:'Japanese',ko:'Korean',id:'Indonesian',tr:'Turkish',pl:'Polish',sw:'Swahili'};
   const level=()=>{const id=localStorage.getItem('scholark_learning_level')||'secondary',country=window.__SCHOLARK_COUNTRY__?.current?.()||localStorage.getItem('scholark_country')||'',track=localStorage.getItem('scholark_education_track')||'',sr=window.__SCHOLARK_COUNTRY__?.surinameTracks?.[track];if(country==='Suriname'&&sr)return sr.title+' · '+sr.description+' · '+sr.group+' [ai:'+id+']';const stage=window.__SCHOLARK_COUNTRY__?.stage?.(id);return stage?(stage[2]+' · '+country+' ['+id+']'):id};
   const language=()=>{const code=localStorage.getItem('scholark_ui_language')||document.documentElement.lang||'en';return window.__SCHOLARK_I18N__?.languageName?.(code)||LANG[code]||code||'English'};
@@ -167,7 +167,7 @@
   }
   async function runTutor(){
     if(tutorPendingByOwner.has(tutorOwner()))return;
-    const q=$('#v52-tutor-q'),chat=$('#v52-chat'),btn=$('#v52-tutor-send'),attachmentApi=window.__SCHOLARK_CHAT_ATTACHMENTS__,attachments=attachmentApi?.get?.('tutor')||[],attachmentMeta=attachmentApi?.meta?.('tutor')||[],typedPrompt=String(q?.value??'').trim();
+    const q=$('#v52-tutor-q'),chat=$('#v52-chat'),btn=$('#v52-tutor-send'),attachmentApi=window.__SCHOLARK_CHAT_ATTACHMENTS__,attachments=attachmentApi?.get?.('tutor')||[],attachmentMeta=attachmentApi?.meta?.('tutor')||[],typedPrompt=multiline(q?.value);
     if(attachmentApi?.busy?.('tutor')){q?.focus();return}
     if(!typedPrompt&&!attachments.length){q?.focus();return}
     const requestOwner=tutorOwner();
