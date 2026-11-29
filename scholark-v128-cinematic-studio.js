@@ -4,7 +4,10 @@ if (window.__SCHOLAVERUM_R298_CINEMA__) return;
 const R='r298-cinematic-universe';
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
-const home=()=>!!document.body?.classList.contains('v280-home-rebuild')&&!!$('#v280-editorial-home');
+const landingRoute=()=>/^(?:|home|start|pricing)$/i.test(String(location.hash||'').replace(/^#/,'').split(/[?&]/)[0].replace(/\/+$/,''));
+const home=()=>landingRoute()&&!!document.body?.classList.contains('v280-home-rebuild')&&!!$('#v280-editorial-home');
+// Account and privacy dialogs take priority over decorative rendering.
+const accountModalOpen=()=>!!(document.getElementById('v72-modal')?.classList.contains('open')||document.getElementById('v116-dialog')?.classList.contains('open'));
 const reduce=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const lang=()=>{try{return (localStorage.getItem('scholark_ui_language')||document.documentElement.lang||'en').toLowerCase().startsWith('nl')?'nl':'en'}catch{return 'en'}};
 const tr=(en,nl)=>lang()==='nl'?nl:en;
@@ -59,7 +62,8 @@ function orbit(ctx,cx,cy,radius,phase,tilt,speed,w,h,bright){
  ctx.fillStyle=bright?'#c9ff6a':'#a994f8';ctx.beginPath();ctx.arc(x,y,rad*.65,0,Math.PI*2);ctx.fill();
 }
 function renderHero(now){
- heroRaf=0;if(!activeHero||!home()||!heroCanvas||document.hidden)return;
+ heroRaf=0;if(!activeHero||!home()||!heroCanvas?.isConnected||document.hidden)return;
+ if(accountModalOpen()){heroRaf=requestAnimationFrame(renderHero);return}
  if(!reduce()&&now-lastHeroFrame<33){heroRaf=requestAnimationFrame(renderHero);return}lastHeroFrame=now;
  const [w,h,dpr]=sizeCanvas(heroCanvas,2200,2200);heroW=w;heroH=h;heroDpr=dpr;
  const ctx=heroCanvas.getContext('2d');if(!ctx)return;
