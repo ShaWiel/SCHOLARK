@@ -461,7 +461,16 @@ function draw(obj,stamp,force){
  if(!obj.ready){obj.ready=true;host.classList.add('v307-has-gpu');host.dataset.v307Gpu='1';if(obj.key==='cosmos'){host.dataset.v308Planet='celestial-homeworld';host.dataset.v309Hero='photoreal-eclipse';}}
  obj.lastSize=w+'x'+h+'-'+scene;obj.lastFrame=stamp;
 }
+let releaseTimer=0;
+function suspend(){
+ if(raf)cancelAnimationFrame(raf);raf=0;
+ if(!mountedRoot?.isConnected){clear();return}
+ // Retain the already compiled GPU programs briefly during rapid route round trips.
+ // No frames run outside Home; longer visits release GPU memory.
+ if(!releaseTimer)releaseTimer=setTimeout(()=>{releaseTimer=0;if(!HOME())clear()},2200);
+}
 function clear(){
+ clearTimeout(releaseTimer);releaseTimer=0;
  if(raf)cancelAnimationFrame(raf);raf=0;
  watcher?.disconnect();watcher=null;
  for(const obj of stages.values()){
@@ -541,11 +550,12 @@ function updateToolLabels(root){
  root.querySelectorAll('.v307-tool-open-copy').forEach(el=>{el.textContent=dutch?'Open deze functie':'Explore this feature'});
 }
 function mount(){
- const root=ROOT();if(!HOME()||!root){if(mountedRoot)clear();return}
+ const root=ROOT();if(!HOME()||!root){if(mountedRoot)suspend();return}
+ clearTimeout(releaseTimer);releaseTimer=0;
  if(mountedRoot===root&&stages.size){
   const hosts=[root.querySelector('#v280-hero'),...root.querySelectorAll('.v298-feature-graphic'),root.querySelector('#v280-demo'),...root.querySelectorAll('.v280-panel-graphic')];
   if(hosts.length===8 && hosts.every(host=>!!host?.querySelector(':scope > canvas.v307-gpu')) &&
-   [...stages.values()].every(o=>o.node.isConnected)){updateToolLabels(root);return}
+   [...stages.values()].every(o=>o.node.isConnected)){updateToolLabels(root);wake();return}
   // Language-switch and route integrations replace some sections in place.
   // Recreate disconnected WebGL canvases instead of leaving stale contexts alive.
  }
@@ -580,8 +590,8 @@ if(!document.querySelector('#scholaverum-r307-3d-style')){
 for(const name of ['scholaverum:editorial-home-mounted','scholark-runtime-ready','scholark-return-home','scholark-language-applied','scholark-language-change','pageshow']){
  window.addEventListener(name,()=>{setTimeout(mount,85);setTimeout(()=>{const root=ROOT();if(root)updateToolLabels(root)},130)});
 }
-window.addEventListener('hashchange',()=>{if(!HOME())clear();setTimeout(mount,110)});
-window.addEventListener('pagehide',()=>{if(raf)cancelAnimationFrame(raf);raf=0});
+window.addEventListener('hashchange',()=>{if(!HOME())suspend();setTimeout(mount,110)});
+window.addEventListener('pagehide',()=>{clear()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
 window.addEventListener('resize',()=>{for(const o of stages.values())o.lastSize='';wake()},{passive:true});
 window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change',()=>{for(const o of stages.values())o.lastSize='';wake()});
