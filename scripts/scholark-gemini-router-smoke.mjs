@@ -9,7 +9,7 @@ process.env.POLLINATIONS_API_KEY='sk_test_pollinations';
 process.env.POLLINATIONS_BALANCED_MODEL='pollinations-emergency-test';
 
 let scenario='fallback';
-const calls=[];
+const calls=[];let emergencyBody=null;
 globalThis.fetch=async(input,init={})=>{
   const url=new URL(String(input));
   if(url.hostname==='generativelanguage.googleapis.com'){
@@ -21,6 +21,8 @@ globalThis.fetch=async(input,init={})=>{
         init.signal?.addEventListener('abort',()=>reject(Object.assign(new Error('Cancelled'),{name:'AbortError'})),{once:true});
       });
     }
+    if(scenario==='truncated'&&model==='gemini-fallback-test')return new Response(JSON.stringify({candidates:[{finishReason:'MAX_TOKENS',content:{parts:[{text:'partial'}]}}]}),{status:200});
+    if(scenario==='blocked')return new Response(JSON.stringify({promptFeedback:{blockReason:'SAFETY'}}),{status:200});
     if((scenario==='fallback'||scenario==='healthy'||scenario==='recover-while-cooling')&&model==='gemini-fallback-test'){
       return new Response(JSON.stringify({candidates:[{content:{parts:[{text:'fallback model recovered'}]}}]}),{status:200,headers:{'content-type':'application/json'}});
     }
@@ -28,6 +30,7 @@ globalThis.fetch=async(input,init={})=>{
   }
   if(url.hostname==='gen.pollinations.ai'){
     calls.push({scenario,provider:'pollinations',model:'pollinations-emergency-test'});
+    emergencyBody=JSON.parse(init.body||'{}');
     return new Response(JSON.stringify({choices:[{message:{content:'emergency provider recovered'}}]}),{status:200,headers:{'content-type':'application/json'}});
   }
   throw new Error('Unexpected network call '+url);
@@ -40,7 +43,7 @@ const server=http.createServer(async(req,res)=>{
   try{
     const controller=new AbortController();
     if(scenario==='caller-abort')setTimeout(()=>controller.abort(),20);
-    const upstream=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-primary-test:generateContent?key=test',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'test'}]}]}),signal:controller.signal});
+    const upstream=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-primary-test:generateContent?key=test',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'test'},...(scenario==='image-emergency'?[{inlineData:{mimeType:'image/png',data:'fixture-image'}}]:[])]}]}),signal:controller.signal});
     const body=await upstream.json();
     res.writeHead(upstream.status,{'content-type':'application/json'});
     res.end(JSON.stringify({ok:upstream.ok,result:body}));
@@ -83,6 +86,19 @@ try{
     calls.some(x=>x.scenario==='recover-while-cooling'&&x.provider==='pollinations')){
     failures.push({case:'all-cooling models still attempt alternate healthy recovery',out,rescueCalls});
   }
+
+  scenario='truncated';
+  out=await call();
+  if(out.status!==200||out.body?.provider!=='pollinations'||!out.body?.geminiFailures?.some(x=>x.reason==='truncated_response'))failures.push({case:'truncated completion must reach valid fallback',out});
+
+  scenario='image-emergency';
+  out=await call();
+  const content=emergencyBody?.messages?.find(x=>x.role==='user')?.content;
+  if(out.status!==200||!Array.isArray(content)||!content.some(x=>x.type==='image_url'&&x.image_url?.url==='data:image/png;base64,fixture-image'))failures.push({case:'emergency fallback preserves image attachment',out});
+
+  scenario='blocked';
+  out=await call();
+  if(out.body?.result?.promptFeedback?.blockReason!=='SAFETY'||calls.some(x=>x.scenario==='blocked'&&x.provider==='pollinations'))failures.push({case:'do not evade provider safety block',out});
 
   scenario='caller-abort';
   const abortStart=performance.now(), emergencyBefore=calls.filter(x=>x.scenario==='caller-abort'&&x.provider==='pollinations').length;
