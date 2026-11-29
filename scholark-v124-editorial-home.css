@@ -1013,3 +1013,13 @@ body:has(#v72-modal.open, #v116-dialog.open) #v280-editorial-home *::before,
 body:has(#v72-modal.open, #v116-dialog.open) #v280-editorial-home *::after {
   animation-play-state:paused!important;
 }
+
+/* Foreground language hydration must not compete with decorative motion. */
+html.scholark-language-switching #v280-editorial-home,
+html.scholark-language-switching #v280-editorial-home *,
+html.scholark-language-switching #v280-editorial-home *::before,
+html.scholark-language-switching #v280-editorial-home *::after,
+html.scholark-home-language-adapting #v280-editorial-home,
+html.scholark-home-language-adapting #v280-editorial-home *,
+html.scholark-home-language-adapting #v280-editorial-home *::before,
+html.scholark-home-language-adapting #v280-editorial-home *::after{animation-play-state:paused!important}
