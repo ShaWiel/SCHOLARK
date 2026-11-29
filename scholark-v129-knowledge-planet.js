@@ -198,6 +198,19 @@ function size(){
  }
  quality=mobile()?.78:1;dimension=[width,height];
 }
+function updatePhase(t){
+ if(!stage)return;
+ const reveal=reduced()?1:smooth((t-1.85)/2.2);
+ const alpha=String(reveal*smooth((t-3.1)/1.6)*.98);
+ if(stage.style.getPropertyValue('--v299-logo-alpha')!==alpha)stage.style.setProperty('--v299-logo-alpha',alpha);
+ const phase=phaseFor(t),intro=String(t<12&&!reduced());
+ if(stage.dataset.phase!==phase)stage.dataset.phase=phase;
+ lastPhase=phase;
+ if(stage.dataset.intro!==intro)stage.dataset.intro=intro;
+ const skip=$('.v299-skip',stage),hidden=t>=12||reduced();
+ if(skip&&skip.hidden!==hidden)skip.hidden=hidden;
+}
+function gpuOwnsPlanet(){return stage?.closest('#v280-hero')?.dataset.v307Gpu==='1'}
 function paint(seconds){
  if(!ctx)return;
  const [w,h]=dimension;ctx.clearRect(0,0,w,h);
@@ -229,13 +242,7 @@ function paint(seconds){
   const glint=Math.sin(smooth((t-2.2)/3.2)*Math.PI)*.47;
   glow(ctx,center.x-radius*.66,center.y-radius*.73,radius*.38,'#efebff',glint);
  }
- if(stage){
-  stage.style.setProperty('--v299-logo-alpha',String(reveal*smooth((t-3.1)/1.6)*.98));
-  stage.dataset.phase=phaseFor(t);lastPhase=stage.dataset.phase;
-  stage.dataset.intro=String(t<12&&!reduced());
-  const skip=$('.v299-skip',stage);
-  if(skip)skip.hidden=t>=12||reduced();
- }
+ updatePhase(t);
 }
 function loop(now){
  raf=0;
@@ -243,11 +250,12 @@ function loop(now){
  if(accountModalOpen()){raf=requestAnimationFrame(loop);return}
  if(now-prevFrame<32&&!reduced()){raf=requestAnimationFrame(loop);return}
  prevFrame=now;
- size();
  progress=reduced()?16:Math.min(16,((now-started)/1000)*(12000/introMs));
  if(progress>=12&&!elapsedPause){elapsedPause=1;try{sessionStorage.setItem('scholaverum_eclipse_seen','yes')}catch{}}
- paint(progress>=12?(12+(now-started-introMs)/1000):progress);
- renderedFrames++;
+ const t=progress>=12?(12+(now-started-introMs)/1000):progress;
+ // The 2D canvases are hidden once WebGL owns the planet. Preserve its shared timeline and logo, not redundant drawing.
+ if(gpuOwnsPlanet())updatePhase(t);
+ else{size();paint(t);renderedFrames++}
  if(!reduced())raf=requestAnimationFrame(loop);
 }
 function playback(on){
