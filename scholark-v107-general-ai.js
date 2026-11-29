@@ -262,7 +262,7 @@
       // be slow or temporarily unavailable and previously made ARKI appear dead.
       // Refresh the HUD opportunistically after the server responds instead.
       if(viewOwner!==responseOwner||!read(responseOwner).some(chat=>chat.id===current?.id)){viewOwner=responseOwner;current=getCurrent(responseOwner);drawHistory();drawThread();syncDraftInput()}
-      const history=(current?.messages||[]).slice(-20).map(x=>({role:x.role,content:x.content}));
+      const history=(current?.messages||[]).slice(-30).map(x=>({role:x.role,content:x.content}));
       const visiblePrompt=typedPrompt||'Attached material';
       responseChatId=current.id;
       current=update(responseChatId,x=>{if(!x.messages.length)x.title=(typedPrompt||attachmentMeta[0]?.name||'Attached material').slice(0,64);x.messages.push({role:'user',content:visiblePrompt,attachments:attachmentMeta,createdAt:new Date().toISOString()})},responseOwner)||current;
