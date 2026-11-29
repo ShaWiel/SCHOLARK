@@ -7,6 +7,7 @@ const landingRoute=()=>/^(?:|home|start|pricing)$/i.test(String(location.hash||'
 const home=()=>landingRoute()&&!!document.body?.classList.contains('v280-home-rebuild')&&!!$('#v280-editorial-home');
 // Account and privacy dialogs take priority over decorative rendering.
 const accountModalOpen=()=>!!(document.getElementById('v72-modal')?.classList.contains('open')||document.getElementById('v116-dialog')?.classList.contains('open'));
+const foregroundBusy=()=>accountModalOpen()||document.documentElement.classList.contains('scholark-language-switching')||document.documentElement.classList.contains('scholark-home-language-adapting');
 const reduced=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const mobile=()=>innerWidth<700;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -247,7 +248,7 @@ function paint(seconds){
 function loop(now){
  raf=0;
  if(!inView||!home()||document.hidden||!stage?.isConnected)return;
- if(accountModalOpen()){raf=requestAnimationFrame(loop);return}
+ if(foregroundBusy()){raf=requestAnimationFrame(loop);return}
  if(now-prevFrame<32&&!reduced()){raf=requestAnimationFrame(loop);return}
  prevFrame=now;
  progress=reduced()?16:Math.min(16,((now-started)/1000)*(12000/introMs));
