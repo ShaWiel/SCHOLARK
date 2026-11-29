@@ -106,6 +106,19 @@ try{
  assert.match(status.toolkitBackground,/gradient/i,'toolkit is part of the immersive universe');
  assert.ok(status.overflow<=8,'desktop must have no horizontal overflow');
 
+ // Account dialogs should preempt decorative frame work and resume normally when closed.
+ await page.waitForFunction(()=>!!window.__SCHOLARK_LAUNCH__?.privacy&&!!window.__SCHOLAVERUM_R299_PLANET__&&!!window.__SCHOLAVERUM_R300_COSMOS__,null,{timeout:15000});
+ const paused=await page.evaluate(()=>{
+   window.__SCHOLARK_LAUNCH__.privacy();
+   const frameCounts=()=>({planet:window.__SCHOLAVERUM_R299_PLANET__.state().renderedFrames,cosmos:window.__SCHOLAVERUM_R300_COSMOS__.state().frames});
+   const before=frameCounts();
+   return new Promise(resolve=>setTimeout(()=>resolve({before,after:frameCounts(),open:document.querySelector('#v116-dialog')?.classList.contains('open'),animation:getComputedStyle(document.querySelector('#v280-editorial-home')).animationPlayState}),350));
+ });
+ assert.ok(paused.open,'privacy dialog remains open');
+ assert.deepEqual(paused.after,paused.before,'decorative planet and cosmic rendering must pause during privacy interaction');
+ assert.equal(paused.animation,'paused','background animation pauses under account modal');
+ await page.locator('#v116-dialog [data-v116-close]').click();
+ await page.waitForFunction(()=>!document.querySelector('#v116-dialog')?.classList.contains('open'),null,{timeout:5000,polling:100});
  await page.locator('#v280-theater').scrollIntoViewIfNeeded();
  await page.waitForTimeout(800);
  await page.locator('[data-v280-tab="schools"]').click();
