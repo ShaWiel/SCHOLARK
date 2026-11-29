@@ -254,6 +254,8 @@ assert.equal(founderFacts.founderAgeAt('2000-02-30','2026-11-29'),null);
 assert.equal(founderFacts.founderAgeAt('2000-12-15','1999-01-01'),null);
 const askFounder=(prompt,language='English',history=[])=>founderFacts.scholarkPublicFactResult({prompt,language,history})?.result?.answer||'';
 assert.match(askFounder('How old is Shakur?'),/not been confirmed/);
+assert.match(askFounder('How old was Shakur when he created SCHOLAVERUM?'),/16 years old.*August 2026/);
+assert.match(askFounder('When did SCHOLAVERUM start?'),/August 2026, at age 16/);
 founderEnv.SCHOLAVERUM_FOUNDER_BIRTH_DATE='2000-12-15';
 founderEnv.SCHOLAVERUM_FOUNDER_CREATION_DATE='2020-11-01';
 assert.match(askFounder('How old was Shakur when he created SCHOLAVERUM?'),/19 years old/);
