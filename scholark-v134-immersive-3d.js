@@ -2,7 +2,8 @@
 (()=>{'use strict';
 const VERSION='r307-webgl-universe';
 const ROOT=()=>document.querySelector('#v280-editorial-home');
-const HOME=()=>!!document.body?.classList.contains('v280-home-rebuild')&&!!ROOT();
+const landingRoute=()=>window.__SCHOLARK_ROUTES__?.isLanding?.()??(/^(?:|home|start|pricing)$/i.test(String(location.hash||'').replace(/^#/,'').split(/[?&]/)[0].replace(/\/+$/,'')));
+const HOME=()=>landingRoute()&&!!document.body?.classList.contains('v280-home-rebuild')&&!!ROOT();
 const REDUCED=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const vertex='#version 300 es\nin vec2 position;out vec2 uv;void main(){uv=position;gl_Position=vec4(position,0.,1.);}';
 const fragment=(function(){/*
