@@ -11,6 +11,7 @@ const landingRoute=()=>window.__SCHOLARK_ROUTES__?.isLanding?.()??(/^(?:|home|st
 const home=()=>landingRoute()&&!!document.body?.classList.contains('v280-home-rebuild')&&!!$('#v280-editorial-home');
 // Account and privacy dialogs take priority over decorative rendering.
 const accountModalOpen=()=>!!(document.getElementById('v72-modal')?.classList.contains('open')||document.getElementById('v116-dialog')?.classList.contains('open'));
+const foregroundBusy=()=>accountModalOpen()||document.documentElement.classList.contains('scholark-language-switching')||document.documentElement.classList.contains('scholark-home-language-adapting');
 const mobile=()=>innerWidth<760;
 const cfg={
  arki:{name:'Intelligence Core',shade:'#9b65f8',light:'#c9ff6a',base:'#09081c',mid:'#27163f',accent:'#e6b9ff',stars:101},
@@ -429,6 +430,7 @@ function activeCards(){
  return $$('.v298-feature',section);
 }
 function renderOnce(now){
+ if(foregroundBusy())return;
  const elements=activeCards();
  const current=elements.find(el=>el.classList.contains('is-active'))||elements[0];
  elements.forEach(card=>{
@@ -447,7 +449,7 @@ function renderOnce(now){
 }
 function loop(now){
  raf=0;if(document.hidden||!home()){state.visible=false;return}
- if(accountModalOpen()){state.visible=false;raf=requestAnimationFrame(loop);return}
+ if(foregroundBusy()){state.visible=false;raf=requestAnimationFrame(loop);return}
  const inView=cardInView||theaterInView;state.visible=inView;
  if(!inView)return;
  const minInterval=mobile()?90:42;
@@ -541,7 +543,7 @@ window.addEventListener('resize',()=>{
 },{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0}else wake()});
 window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change',()=>{state.reduced=reduce();wake()});
-['scholaverum:editorial-home-mounted','scholark-runtime-ready','scholark-language-applied','scholark-language-change','scholark-return-home'].forEach(name=>window.addEventListener(name,()=>{setTimeout(mount,120);setTimeout(mount,550)}));
+['scholaverum:editorial-home-mounted','scholark-runtime-ready','scholark-language-ready','scholark-language-applied','scholark-language-change','scholark-return-home'].forEach(name=>window.addEventListener(name,()=>{setTimeout(mount,120);setTimeout(mount,550)}));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(mount,150),{once:true});
 else setTimeout(mount,150);
 window.__SCHOLAVERUM_R303_WORLDS__={version:VERSION,mount,state:()=>({...state,canvases:$$('.v303-world-canvas').length,theaterCanvas:!!$('#v303-theater-world'),cachedWorlds:stars.size})};
