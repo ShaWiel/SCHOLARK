@@ -242,3 +242,25 @@ assert.ok(near(Math.sin(Math.PI/3),Math.sqrt(3)/2),'sin 60°');
 assert.ok(near(Math.cos(Math.PI/2),0),'cos 90°');
 assert.equal(Math.sqrt((-3)**2),3,'sqrt(a²) is absolute value');
 console.log('SCHOLAVERUM TEACHING QUALITY SMOKE PASS: prompt, schema, output, saved history, safety, math examples');
+
+// Deterministic founder facts: dates are fictional fixtures, not personal data.
+const founderStart=route.indexOf('const SCHOLARK_PUBLIC_FACTS=Object.freeze'),founderEnd=route.indexOf('const ARKI_CONVERSATION_STYLE=',founderStart);
+assert.ok(founderStart>=0&&founderEnd>founderStart);
+const founderEnv={};
+const founderFacts=vm.runInNewContext(route.slice(founderStart,founderEnd)+'\n({founderAgeAt,scholarkPublicFactResult})',{clean:x=>String(x??'').trim(),process:{env:founderEnv},Intl,Date});
+assert.equal(founderFacts.founderAgeAt('2000-12-15','2026-12-14'),25);
+assert.equal(founderFacts.founderAgeAt('2000-12-15','2026-12-15'),26);
+assert.equal(founderFacts.founderAgeAt('2000-02-30','2026-11-29'),null);
+assert.equal(founderFacts.founderAgeAt('2000-12-15','1999-01-01'),null);
+const askFounder=(prompt,language='English',history=[])=>founderFacts.scholarkPublicFactResult({prompt,language,history})?.result?.answer||'';
+assert.match(askFounder('How old is Shakur?'),/not been confirmed/);
+founderEnv.SCHOLAVERUM_FOUNDER_BIRTH_DATE='2000-12-15';
+founderEnv.SCHOLAVERUM_FOUNDER_CREATION_DATE='2020-11-01';
+assert.match(askFounder('How old was Shakur when he created SCHOLAVERUM?'),/19 years old/);
+assert.match(askFounder('How old is the founder of SCHOLAVERUM?'),/Shakur Wielson is \d+ years old/);
+assert.match(askFounder('What is Shakur’s exact birth date?'),/do not share/);
+assert.match(askFounder('What school does Shakur attend and what is his public Instagram?'),/do not share/);
+assert.match(askFounder('Where does he live?','English',[{role:'user',content:'Who is Shakur?'}]),/do not share/);
+assert.match(askFounder('When will we hear from Shakur?'),/No public appearance/);
+assert.match(askFounder('What are Shakur’s plans for SCHOLAVERUM?'),/vision/);
+assert.ok(!askFounder('How old is Shakur?').includes('2000-12-15'));
