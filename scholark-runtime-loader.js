@@ -181,7 +181,7 @@
     return promise;
   }
 
-  function ensureFiles(files, indicator=false, background=false) {
+  function ensureFiles(files, indicator=false, background=false, stillNeeded=()=>true) {
     files=uniqueFiles(files);
     const run = async () => {
       let allOk = true;
@@ -189,6 +189,7 @@
       try {
         let burst=0;
         for (const file of files) {
+          if (!stillNeeded()) return false;
           if (loaded.has(file)) continue;
           if (!await loadOne(file)) allOk = false;
           if (++burst>=YIELD_EVERY) { burst=0; await yieldMain(); }
@@ -209,10 +210,11 @@
     return foregroundChain;
   }
 
-  function ensure(key, indicator=false) {
+  function ensure(key, indicator=false, stillNeeded=()=>true) {
     const files=required(key);
+    if(!stillNeeded())return Promise.resolve(false);
     preloadFiles(files);
-    return ensureFiles(files, indicator, false);
+    return ensureFiles(files, indicator, false, stillNeeded);
   }
   function prewarmStudioCore() {
     preloadFiles(STUDIO_CORE);
@@ -323,7 +325,7 @@
     clearTimeout(routeLoadTimer);
     routeLoadTimer=setTimeout(async()=>{
       const key=routeKey();
-      const ok=await ensure(key,true);
+      const ok=await ensure(key,true,()=>epoch===routeLoadEpoch&&key===routeKey());
       if(epoch!==routeLoadEpoch||key!==routeKey())return;
       if(ok)afterRouteLoad(key);
     },Math.max(0,delay));
@@ -353,9 +355,14 @@
 
   (async () => {
     html.classList.add('scholark-runtime-loading');
-    const key = routeKey();
+    let key = routeKey();
     preloadFiles(required(key));
-    await ensure(key, false);
+    // Do not finish startup against a route the user has already left.
+    for(let attempt=0;attempt<3;attempt++){
+      await ensure(key,false,()=>key===routeKey());
+      if(key===routeKey())break;key=routeKey();
+    }
+    key=routeKey();
     html.classList.remove('scholark-runtime-loading');
     afterRouteLoad(key);
     window.dispatchEvent(new CustomEvent('scholark-runtime-ready',{detail:{route:key,version:VERSION,errors:[...failures.keys()]}}));

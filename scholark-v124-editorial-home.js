@@ -165,21 +165,22 @@ async function translate(){
    dicts.set(code,out);renderCopy(out);
  }catch{}
 }
-let observer=null,mousemoveBound=false,scrollFrame=0;
+let observer=null,observedRoot=null,pointerHero=null,scrollFrame=0;
 function animate(){
- const root=$('#v280-editorial-home');if(!root||observer||reduced()||!('IntersectionObserver' in window))return;
+ const root=$('#v280-editorial-home');if(!root||reduced()||!('IntersectionObserver' in window))return;
+ if(observer&&observedRoot===root)return;observer?.disconnect();observedRoot=root;
  observer=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting){e.target.classList.add('v280-shown');observer.unobserve(e.target)}}},{threshold:.04,rootMargin:'0px 0px 80px 0px'});
  $$('[data-v280-reveal]',root).forEach(e=>observer.observe(e));document.documentElement.classList.add('v280-motion');
 }
 function pointer(){
- if(mousemoveBound||reduced()||!matchMedia?.('(pointer:fine)').matches)return;
- const hero=$('#v280-hero'),art=$('.v280-hero-art',hero||document);if(!hero||!art)return;mousemoveBound=true;let frame=0;
+ if(reduced()||!matchMedia?.('(pointer:fine)').matches)return;
+ const hero=$('#v280-hero'),art=$('.v280-hero-art',hero||document);if(!hero||!art||pointerHero===hero)return;pointerHero=hero;let frame=0;
  hero.addEventListener('pointermove',ev=>{const box=hero.getBoundingClientRect(),x=((ev.clientX-box.left)/box.width-.5)*25,y=((ev.clientY-box.top)/box.height-.5)*25;
   if(!frame)frame=requestAnimationFrame(()=>{frame=0;art.style.setProperty('--v280-x',x.toFixed(1)+'px');art.style.setProperty('--v280-y',y.toFixed(1)+'px');hero.style.setProperty('--v281-pointer-x',((ev.clientX-box.left)/box.width*100).toFixed(1)+'%');hero.style.setProperty('--v281-pointer-y',((ev.clientY-box.top)/box.height*100).toFixed(1)+'%')})},{passive:true});
  hero.addEventListener('pointerleave',()=>{art.style.setProperty('--v280-x','0px');art.style.setProperty('--v280-y','0px')},{passive:true});
 }
 /* r281 motion lifecycle. Observers pause offscreen animation and release it on return. */
-let v281StageObserver=null,v281Targets=[],v281Listeners=false;
+let v281StageObserver=null,v281Root=null,v281Targets=[],v281Listeners=false;
 const v281Moving=el=>{
  const r=el.getBoundingClientRect();
  return r.height>0&&r.bottom>-120&&r.top<innerHeight+120;
@@ -198,7 +199,8 @@ function v281Setup(){
  if(!root)return;
  // These illustrations get the same one-time scroll reveal as the editorial copy.
  $$('.v280-panel-graphic',root).forEach(node=>node.setAttribute('data-v280-reveal',''));
- if(v281StageObserver){v281Refresh();return}
+ if(v281StageObserver&&v281Root===root){v281Refresh();return}
+ v281StageObserver?.disconnect();v281StageObserver=null;v281Root=root;
  v281Targets=$$('.v280-hero,.v280-tape,.v280-screen,.v280-panel-graphic',root);
  if('IntersectionObserver' in window){
   v281StageObserver=new IntersectionObserver(entries=>{
@@ -276,13 +278,14 @@ document.addEventListener('keydown',ev=>{
  ev.preventDefault();choose(ids[at]);$('#v280-tab-'+ids[at])?.focus();
 });
 window.addEventListener('scroll',queueProgress,{passive:true});window.addEventListener('resize',queueProgress,{passive:true});
-window.addEventListener('hashchange',()=>setTimeout(sync,60));window.addEventListener('pageshow',()=>setTimeout(sync,40));
-['scholark:topbar-ready','scholark-runtime-ready','scholark-return-home','scholark-route-painted'].forEach(event=>window.addEventListener(event,()=>setTimeout(sync,50)));
+let syncTimer=0;const scheduleSync=(delay=40)=>{if(syncTimer)return;syncTimer=setTimeout(()=>{syncTimer=0;sync()},delay)};
+window.addEventListener('hashchange',()=>scheduleSync(60));window.addEventListener('pageshow',()=>scheduleSync(40));
+['scholark:canonical-home-host-ready','scholark:topbar-ready','scholark-runtime-ready','scholark-return-home','scholark-route-painted'].forEach(event=>window.addEventListener(event,()=>scheduleSync(50)));
 ['scholark-language-ready','scholark-language-applied','scholark-language-change'].forEach(event=>window.addEventListener(event,()=>setTimeout(translate,100)));
 const stylesheetUrl='scholark-v124-editorial-home.css?v=20261031-r306';
 let stylesheet=document.getElementById('scholaverum-home-style');
 if(!stylesheet){stylesheet=document.createElement('link');stylesheet.id='scholaverum-home-style';stylesheet.rel='stylesheet';document.head.appendChild(stylesheet)}
 if(stylesheet.getAttribute('href')!==stylesheetUrl)stylesheet.href=stylesheetUrl;
-[0,160,500,1300].forEach(ms=>setTimeout(sync,ms));
+[0,160,500,1300].forEach(ms=>setTimeout(()=>scheduleSync(0),ms));
 window.__SCHOLAVERUM_R280_HOME__={sync,choose,home,version:'r281-motion-home'};
 })();
