@@ -4,7 +4,7 @@
 
   const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
   const clean=v=>String(v??'').replace(/\s+/g,' ').trim();
-  const multiline=v=>String(v??'').replace(/\r\n?/g,'\n').replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+  const multiline=v=>String(v??'').replace(/\r\n?/g,'\n').trim();
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const now=()=>new Date().toISOString();
   const uid=p=>(p||'id')+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
@@ -434,7 +434,7 @@
   addEventListener('scholark:tutor-user',e=>{
     const owner=String(e.detail?.owner||accountOwner()),chatId=String(e.detail?.chatId||tutorActive(owner));
     if(owner!==accountOwner())return;
-    const prompt=clean(e.detail?.prompt),attachments=Array.isArray(e.detail?.attachments)?e.detail.attachments.slice(0,10):[];if(!prompt&&!attachments.length)return;
+    const prompt=multiline(e.detail?.prompt),attachments=Array.isArray(e.detail?.attachments)?e.detail.attachments.slice(0,10):[];if(!prompt&&!attachments.length)return;
     updateTutor(x=>{if(!x.messages.length)x.title=(prompt||attachments[0]?.name||'Attached material').slice(0,48);const last=x.messages.at(-1);if(!(last?.role==='user'&&last.text===prompt))x.messages.push({role:'user',text:prompt,attachments,at:now()})},owner,chatId);
     if(chatId===tutorActive(owner)){refreshTutorBar();setTimeout(decorateTutorUsers,0)}
   });
@@ -495,5 +495,5 @@
   addEventListener('storage',e=>{if(e.key===TUTOR_NAME_KEY)requestAnimationFrame(()=>applyTutorName(document))});
   setTimeout(()=>{decorateArki();decorateArkiUsers();decorateTutor();decorateTutorUsers();applyTutorName(document);scrubProviderMarks(document)},180);
 
-  window.__SCHOLARK_V120_EXPERIENCE__={currentTutorId:()=>currentTutor().id,health:()=>({ok:!!document.getElementById('scholark-v120-style'),arkiActions:true,enterToSend:true,tutorChats:true,tutorProgress:true,tutorNaming:true,messageEditing:true,attachments:true,attachmentLimit:ATTACHMENT_LIMIT,freeDailyQuotaUi:true,providerUiHidden:true}),reviewTutorTopic:startTutorReview,release:'r256-free-attachment-15'};
+  window.__SCHOLARK_V120_EXPERIENCE__={currentTutorId:()=>currentTutor().id,tutorContext:(owner,id)=>{if(owner!==accountOwner()||!id)return [];const chat=tutorChats(owner).find(row=>row.id===id);return (chat?.messages||[]).slice(-30).map(m=>({role:m.role,text:String(m.text||'')}))},health:()=>({ok:!!document.getElementById('scholark-v120-style'),arkiActions:true,enterToSend:true,tutorChats:true,tutorProgress:true,tutorNaming:true,messageEditing:true,attachments:true,attachmentLimit:ATTACHMENT_LIMIT,freeDailyQuotaUi:true,providerUiHidden:true}),reviewTutorTopic:startTutorReview,release:'r256-free-attachment-15'};
 })();

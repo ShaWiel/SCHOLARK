@@ -90,6 +90,8 @@ function availableChain(requestedModel) {
   // Reuse a recently successful model before retrying a rate-limited primary.
   const healthy = active.filter(model => stateFor(model).lastSuccessAt > now - 10 * 60_000)
     .sort((a,b) => stateFor(b).lastSuccessAt - stateFor(a).lastSuccessAt);
+  // Respect an explicitly selected balanced model when it is available.
+  if (active.includes(requestedModel)&&requestedModel!==primaryModel) return [requestedModel,...healthy.filter(m=>m!==requestedModel),...active.filter(m=>m!==requestedModel&&!healthy.includes(m))];
   if (active.length) return [...healthy, ...active.filter(model => !healthy.includes(model))];
   // When every provider is cooling down, fail open to a bounded last-resort
   // chain instead of retrying only one model and giving up on recoverable
@@ -102,6 +104,12 @@ function parseInitBody(init) {
   catch { return null; }
 }
 
+function completionIssue(text,reason,schema) {
+  if (/^(?:length|max_tokens|max_output_tokens|token_limit|incomplete)$/i.test(String(reason||''))) return 'truncated_response';
+  if (typeof text!=='string'||!text.trim()) return 'empty_response';
+  if(schema){try{const parsed=JSON.parse(text);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return 'invalid_json';if(Array.isArray(schema.required)&&schema.required.some(k=>!Object.prototype.hasOwnProperty.call(parsed,k)))return 'incomplete_schema'}catch{return 'invalid_json'}}
+  return '';
+}
 function syntheticGeminiResponse(text) {
   return new Response(JSON.stringify({ candidates:[{ content:{ parts:[{ text:String(text || '') }] } }] }), {
     status:200,
@@ -114,7 +122,12 @@ async function emergencyPollinations(init, store) {
   const geminiBody = parseInitBody(init);
   if (!geminiBody) return null;
   const system = (geminiBody.systemInstruction?.parts || []).map(p => p?.text || '').filter(Boolean).join('\n');
-  const user = (geminiBody.contents || []).flatMap(c => c?.parts || []).map(p => p?.text || '').filter(Boolean).join('\n');
+  const parts=(geminiBody.contents||[]).flatMap(c=>c?.parts||[]);
+  const user=parts.map(p=>p?.text||'').filter(Boolean).join('\n');
+  const images=parts.filter(p=>p?.inlineData?.data&&/^image\/(?:jpeg|png|webp|gif)$/i.test(p.inlineData.mimeType||'')).map(p=>({type:'image_url',image_url:{url:'data:'+p.inlineData.mimeType+';base64,'+p.inlineData.data}}));
+  // Do not silently omit unsupported attachments and pretend to have analyzed them.
+  if(parts.some(p=>(p.inlineData||p.fileData)&&!(p.inlineData?.data&&/^image\/(?:jpeg|png|webp|gif)$/i.test(p.inlineData.mimeType||''))))return null;
+  const userContent=images.length?[{type:'text',text:user},...images]:user;
   const schema = geminiBody.generationConfig?.responseJsonSchema;
   const remaining = Math.max(0, (store?.deadlineAt || 0) - Date.now());
   if (remaining < 1200 || store?.sourceSignal?.aborted) return null;
@@ -128,7 +141,7 @@ async function emergencyPollinations(init, store) {
     const body = {
       model:pollinationsModel,
       stream:false,
-      messages:[{role:'system',content:system || 'Return valid JSON only.'},{role:'user',content:user}],
+      messages:[{role:'system',content:system || 'Return valid JSON only.'},{role:'user',content:userContent}],
     };
     if (schema) body.response_format = { type:'json_schema', json_schema:{ name:'scholark_emergency_result', strict:true, schema } };
     const response = await nativeFetch('https://gen.pollinations.ai/v1/chat/completions', {
@@ -143,8 +156,9 @@ async function emergencyPollinations(init, store) {
       return null;
     }
     const text = data?.choices?.[0]?.message?.content;
-    if (!text) {
-      store.failures.push({ model:pollinationsModel, provider:'pollinations', reason:'empty_response' });
+    const issue=completionIssue(text,data?.choices?.[0]?.finish_reason,schema);
+    if (issue) {
+      store.failures.push({ model:pollinationsModel, provider:'pollinations', reason:issue });
       return null;
     }
     store.actualProvider = 'pollinations';
@@ -174,6 +188,7 @@ globalThis.fetch = async function scholarkGeminiFetch(input, init) {
   // The original caller abort signal must remain authoritative.
   store.deadlineAt = Date.now() + (store.pathname === '/api/studio/generate' ? 85_000 : 83_000);
   store.sourceSignal = sourceSignal;
+  const schema=parseInitBody(init)?.generationConfig?.responseJsonSchema;
   const chain = availableChain(requestedModel);
   store.attemptedModels = [];
   store.actualGeminiModel = '';
@@ -199,12 +214,23 @@ globalThis.fetch = async function scholarkGeminiFetch(input, init) {
       const response = await nativeFetch(target, { ...(init || {}), signal:controller.signal });
       store.lastGeminiStatus = response.status;
       if (response.ok) {
+        // Keep the timeout and caller abort attached until the entire response body is read.
+        const data=await response.json();
+        if(sourceSignal?.aborted)throw Object.assign(new Error('AI request cancelled'),{name:'AbortError'});
+        const candidate=data?.candidates?.[0];
+        const output=(candidate?.content?.parts||[]).filter(p=>!p?.thought).map(p=>p?.text||'').join('');
+        const blocked=Boolean(data?.promptFeedback?.blockReason)||/^(?:SAFETY|BLOCKLIST|PROHIBITED_CONTENT|SPII|RECITATION)$/i.test(String(candidate?.finishReason||''));
+        const issue=completionIssue(output,candidate?.finishReason,schema);
+        const buffered=new Response(JSON.stringify(data),{status:response.status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}});
+        // Safety blocks are not a reason to try another model to evade the block.
+        if(blocked)return buffered;
+        if(issue){store.failures.push({model,provider:'gemini',reason:issue});store.fallbackReason=issue;continue}
         markSuccess(model);
         store.actualGeminiModel = model;
         store.actualProvider = 'gemini';
         store.fallbackUsed = model !== requestedModel || store.skippedModels.length > 0;
         if (store.fallbackUsed) console.warn(`[SCHOLARK] Gemini recovered with ${model}; attempts ${store.attemptedModels.join(' -> ')}`);
-        return response;
+        return buffered;
       }
 
       const reason = `http_${response.status}`;

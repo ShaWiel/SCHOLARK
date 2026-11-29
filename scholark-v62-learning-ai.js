@@ -6,7 +6,7 @@
   const $$=(s,r=document)=>[...r.querySelectorAll(s)];
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
-  const multiline=s=>String(s??'').replace(/\r\n?/g,'\n').replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+  const multiline=s=>String(s??'').replace(/\r\n?/g,'\n').trim();
   const LANG={nl:'Dutch',en:'English',es:'Spanish',fr:'French',de:'German',pt:'Portuguese',it:'Italian',ar:'Arabic',hi:'Hindi',zh:'Chinese',ja:'Japanese',ko:'Korean',id:'Indonesian',tr:'Turkish',pl:'Polish',sw:'Swahili'};
   const level=()=>{const id=localStorage.getItem('scholark_learning_level')||'secondary',country=window.__SCHOLARK_COUNTRY__?.current?.()||localStorage.getItem('scholark_country')||'',track=localStorage.getItem('scholark_education_track')||'',sr=window.__SCHOLARK_COUNTRY__?.surinameTracks?.[track];if(country==='Suriname'&&sr)return sr.title+' · '+sr.description+' · '+sr.group+' [ai:'+id+']';const stage=window.__SCHOLARK_COUNTRY__?.stage?.(id);return stage?(stage[2]+' · '+country+' ['+id+']'):id};
   const language=()=>{const code=localStorage.getItem('scholark_ui_language')||document.documentElement.lang||'en';return window.__SCHOLARK_I18N__?.languageName?.(code)||LANG[code]||code||'English'};
@@ -173,6 +173,9 @@
     const requestOwner=tutorOwner();
     tutorPendingByOwner.add(requestOwner);
     const requestChatId=window.__SCHOLARK_V120_EXPERIENCE__?.currentTutorId?.()||'';
+    // Capture the actual active chat before the user-message event mutates local history.
+    const priorTurns=window.__SCHOLARK_V120_EXPERIENCE__?.tutorContext?.(requestOwner,requestChatId)||readTutorHistory(requestOwner);
+    const history=priorTurns.slice(-30).map(x=>({role:x.role,content:String(x.text||x.content||'')}));
     const matchesView=()=>tutorOwner()===requestOwner&&(!requestChatId||window.__SCHOLARK_V120_EXPERIENCE__?.currentTutorId?.()===requestChatId);
     const prompt=typedPrompt||'Analyze the attached material and teach me what I need to understand from it.';
     const visiblePrompt=typedPrompt||'Attached material',attachmentHtml=attachmentApi?.messageMarkup?.(attachmentMeta)||'';
@@ -194,11 +197,11 @@
       if(btn&&btn.disabled)btn.textContent='Still thinking…';
     },delay));
     try{
-      const hist=readTutorHistory(requestOwner);
-      const context=hist.slice(-6).map(x=>x.role+': '+String(x.text||'').slice(0,x.role==='assistant'?4200:1800)).join('\n');
+      const hist=history.map(x=>({role:x.role,text:x.content}));
+      const context='';
       const assignment=assignmentContextFor(prompt);
       const tutorMode=assignment.intent?'assignment_coach':(/(?:check my|review my|grade my|mark my|correct my|controleer mijn|beoordeel mijn)/i.test(prompt)?'review_work':/(?:quiz me|test me|practice questions|oefentoets|toets me)/i.test(prompt)?'quiz_coach':/(?:study plan|revision schedule|studieplan|leerplanning)/i.test(prompt)?'study_planner':'teach');
-      const data=await call('tutor',{prompt,context,attachments,tutorMode,assignmentContext:assignment.rows});
+      const data=await call('tutor',{prompt,context,history,attachments,tutorMode,assignmentContext:assignment.rows});
       const r=data.result,full=tutorPlain(r);
       if(matchesView()){wait.innerHTML=tutorHtml(r,data);attachmentApi?.clear?.('tutor')}
       hist.push({role:'user',text:prompt},{role:'assistant',text:full});
