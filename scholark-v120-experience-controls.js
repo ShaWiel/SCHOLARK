@@ -4,7 +4,7 @@
 
   const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
   const clean=v=>String(v??'').replace(/\s+/g,' ').trim();
-  const multiline=v=>String(v??'').replace(/\r\n?/g,'\n').replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+  const multiline=v=>String(v??'').replace(/\r\n?/g,'\n').trim();
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const now=()=>new Date().toISOString();
   const uid=p=>(p||'id')+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
@@ -434,7 +434,7 @@
   addEventListener('scholark:tutor-user',e=>{
     const owner=String(e.detail?.owner||accountOwner()),chatId=String(e.detail?.chatId||tutorActive(owner));
     if(owner!==accountOwner())return;
-    const prompt=clean(e.detail?.prompt),attachments=Array.isArray(e.detail?.attachments)?e.detail.attachments.slice(0,10):[];if(!prompt&&!attachments.length)return;
+    const prompt=multiline(e.detail?.prompt),attachments=Array.isArray(e.detail?.attachments)?e.detail.attachments.slice(0,10):[];if(!prompt&&!attachments.length)return;
     updateTutor(x=>{if(!x.messages.length)x.title=(prompt||attachments[0]?.name||'Attached material').slice(0,48);const last=x.messages.at(-1);if(!(last?.role==='user'&&last.text===prompt))x.messages.push({role:'user',text:prompt,attachments,at:now()})},owner,chatId);
     if(chatId===tutorActive(owner)){refreshTutorBar();setTimeout(decorateTutorUsers,0)}
   });
