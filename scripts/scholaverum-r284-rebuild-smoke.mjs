@@ -51,6 +51,14 @@ try{
  assert.deepEqual(await page.evaluate(()=>window.__r284FlashViolations),[],'cold boot must never paint the retired homepage');
  assert.equal(await page.locator('#scholaverum-home-style').count(),1,'one canonical home stylesheet');
  assert.equal(await page.evaluate(()=>window.__SCHOLARK_V30_DEMO__?.isRunning?.()),false,'retired hidden demo must not keep animating');
+ // Check the permanent CSS lock synchronously, before a delayed repair can remove injected legacy DOM.
+ const legacyLeaks=await page.evaluate(()=>{
+  const ids=['sv24-explainer','v26-hero','v28-home','v34-home-pricing'];
+  const nodes=ids.map(id=>{const node=document.createElement('section');node.id=id;node.textContent='Retired homepage';node.style.cssText='display:block;visibility:visible;width:300px;height:150px';document.body.appendChild(node);return node});
+  const visible=nodes.filter(node=>{const s=getComputedStyle(node),r=node.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&r.width>2&&r.height>2}).map(node=>node.id);
+  nodes.forEach(node=>node.remove());return visible;
+ });
+ assert.deepEqual(legacyLeaks,[],'Legacy homepage markup must be hidden on insertion, before the repair observer executes');
  await page.unroute('**/scholark-v124-editorial-home.js?*');
  await page.evaluate(()=>location.hash='#credit-store');
  await page.waitForSelector('#v117-credit-store-page [data-v117-pack="mini"]',{state:'visible',timeout:15000});
