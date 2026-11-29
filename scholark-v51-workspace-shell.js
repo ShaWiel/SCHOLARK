@@ -413,7 +413,7 @@
       return 0;
     }
     const epoch=++workspaceEntryEpoch;homeTransitionEpoch++;
-    clearTimeout(workspaceEntryTimer);clearTimeout(workspaceEntryFailsafe);
+    clearTimeout(workspaceEntryTimer);workspaceEntryTimer=0;clearTimeout(workspaceEntryFailsafe);
     workspaceEntryFailsafe=setTimeout(()=>{if(epoch===workspaceEntryEpoch&&workspaceRoute()&&workspaceEntryBusy())finishWorkspaceEntry(epoch)},2200);
     document.documentElement.classList.add('scholark-workspace-entering');
     document.body.classList.remove('v55-public-home','v81-home','v280-home-rebuild');
