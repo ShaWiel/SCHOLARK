@@ -7,7 +7,7 @@ const landingRoute=()=>/^(?:|home|start|pricing)$/i.test(String(location.hash||'
 const home=()=>landingRoute()&&!!document.body?.classList.contains('v280-home-rebuild')&&!!$('#v280-editorial-home');
 // Account and privacy dialogs take priority over decorative rendering.
 const accountModalOpen=()=>!!(document.getElementById('v72-modal')?.classList.contains('open')||document.getElementById('v116-dialog')?.classList.contains('open'));
-const foregroundBusy=()=>accountModalOpen()||document.documentElement.classList.contains('scholark-language-switching')||document.documentElement.classList.contains('scholark-home-language-adapting');
+const foregroundBusy=()=>accountModalOpen()||document.documentElement.classList.contains('scholark-prepaint')||document.documentElement.classList.contains('scholark-language-switching')||document.documentElement.classList.contains('scholark-home-language-adapting');
 const reduced=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const mobile=()=>innerWidth<700;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -312,7 +312,7 @@ window.addEventListener('pageshow',()=>setTimeout(mount,60));
 window.addEventListener('resize',()=>{if(stage?.isConnected){size();if(reduced())paint(16)}},{passive:true});
 const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 motion?.addEventListener?.('change',()=>{if(!stage?.isConnected)return;if(reduced()){playback(false);size();paint(16)}else{started=performance.now()-12000;playback(true)}});
-['scholaverum:editorial-home-mounted','scholark:topbar-ready','scholark-runtime-ready','scholark-return-home'].forEach(e=>window.addEventListener(e,()=>setTimeout(mount,55)));
+['scholaverum:prepaint-ready','scholaverum:editorial-home-mounted','scholark:topbar-ready','scholark-runtime-ready','scholark-return-home'].forEach(e=>window.addEventListener(e,()=>setTimeout(mount,55)));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(mount,70),{once:true});else setTimeout(mount,70);
 window.__SCHOLAVERUM_R299_PLANET__={
  version:VERSION,mount,skip:skipIntro,
