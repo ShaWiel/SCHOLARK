@@ -6,7 +6,7 @@ const landingRoute=()=>window.__SCHOLARK_ROUTES__?.isLanding?.()??(/^(?:|home|st
 const HOME=()=>landingRoute()&&!!document.body?.classList.contains('v280-home-rebuild')&&!!ROOT();
 // Account and privacy dialogs take priority over decorative rendering.
 const accountModalOpen=()=>!!(document.getElementById('v72-modal')?.classList.contains('open')||document.getElementById('v116-dialog')?.classList.contains('open'));
-const foregroundBusy=()=>accountModalOpen()||document.documentElement.classList.contains('scholark-language-switching')||document.documentElement.classList.contains('scholark-home-language-adapting');
+const foregroundBusy=()=>accountModalOpen()||document.documentElement.classList.contains('scholark-prepaint')||document.documentElement.classList.contains('scholark-language-switching')||document.documentElement.classList.contains('scholark-home-language-adapting');
 const REDUCED=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const vertex='#version 300 es\nin vec2 position;out vec2 uv;void main(){uv=position;gl_Position=vec4(position,0.,1.);}';
 const fragment=(function(){/*
@@ -588,7 +588,7 @@ if(!document.querySelector('#scholaverum-r307-3d-style')){
  const link=document.createElement('link');link.id='scholaverum-r307-3d-style';link.rel='stylesheet';
  link.href='scholark-v134-immersive-3d.css?v=20261108-r309';document.head.appendChild(link);
 }
-for(const name of ['scholaverum:editorial-home-mounted','scholark-runtime-ready','scholark-return-home','scholark-language-ready','scholark-language-applied','scholark-language-change','pageshow']){
+for(const name of ['scholaverum:prepaint-ready','scholaverum:editorial-home-mounted','scholark-runtime-ready','scholark-return-home','scholark-language-ready','scholark-language-applied','scholark-language-change','pageshow']){
  window.addEventListener(name,()=>{setTimeout(mount,85);setTimeout(()=>{const root=ROOT();if(root)updateToolLabels(root)},130)});
 }
 window.addEventListener('hashchange',()=>{if(!HOME())suspend();setTimeout(mount,110)});
