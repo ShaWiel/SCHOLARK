@@ -469,7 +469,7 @@ function mount(){
  if(!home()){detach();return}
  const cardsNow=activeCards(),section=$('#v298-discover'),theater=$('#v280-demo');
  if(!cardsNow.length||!section||!theater)return;
- if(cardSection===section&&theaterSection===theater&&cardsNow.every(card=>!!$('canvas.v303-world-canvas',card)))return;
+ if(cardSection===section&&theaterSection===theater&&cardsNow.every(card=>!!$('canvas.v303-world-canvas',card))){wake();return}
  detach();state.mounts++;lastMotion=0;
  cardSection=section;theaterSection=theater;
  cardsNow.forEach((card,i)=>{
