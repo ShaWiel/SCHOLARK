@@ -91,7 +91,12 @@ for(const profile of profiles){
     await context.clearPermissions();
     await page.goto(base+'/#home',{waitUntil:'domcontentloaded',timeout:30000});
     await page.waitForFunction(()=>!document.documentElement.classList.contains('scholark-prepaint'),{timeout:10000}).catch(()=>{});
-    check(await visible(page,'#v55-topbar'),profile.name+': homepage topbar missing');
+    const topbarReady=await visible(page,'#v55-topbar');
+    const topbarDiag=topbarReady?null:await page.evaluate(()=>{
+      const topbar=document.querySelector('#v55-topbar'),html=document.documentElement;
+      return {hash:location.hash,prepaint:html.classList.contains('scholark-prepaint'),lang:html.lang,localeReady:html.dataset.scholarkI18nReady||'',bootFailed:html.dataset.scholaverumBootFailed||'',canonicalHome:!!document.querySelector('#v280-editorial-home #v280-hero'),topbarCount:document.querySelectorAll('#v55-topbar').length,topbarStyle:topbar?{display:getComputedStyle(topbar).display,visibility:getComputedStyle(topbar).visibility,width:topbar.getBoundingClientRect().width}:null,runtimeLoading:html.classList.contains('scholark-runtime-loading'),runtimeErrors:window.__SCHOLARK_RUNTIME__?.errors?.()||[]}
+    });
+    check(topbarReady,profile.name+': homepage topbar missing '+JSON.stringify(topbarDiag));
     check(await visible(page,'#v117-credit-store-button'),profile.name+': Credit Store button missing');
     check(await visible(page,'.v116-public-help-toggle',5000),profile.name+': Help & Support toggle missing');
     check(await visible(page,'#v55-topbar .v85-topbar-credit',5000),profile.name+': Wallet topbar action missing');
