@@ -537,8 +537,24 @@ async function photonSchoolFallback(country,city,center,countryCode,countryWide,
   }
   return mergeRows(rows);
 }
+// A named directory entry should remain discoverable even if its city geocoder is temporarily unavailable.
+// No radius or coordinate claim is made without a geocoded center; GPS and cross-border requests still require their original resolution path.
+function curatedDirectoryFallback(body,country,city,level,nameQuery,requestedRadius){
+  if(expectedCode(country)!=='SR'||!city||!nameQuery||body.includeNearbyCountries===true||body.lat!=null||body.lon!=null)return null;
+  const provided=clean(body.countryCode).toUpperCase();
+  if(provided&&provided!=='SR')return null;
+  const cityKey=key(city);
+  const rows=curatedSurinameSchools().filter(row=>key(row.tags?.city)===cityKey&&matchesLevel(row.levels,level)&&schoolNameMatch(row,nameQuery));
+  if(!rows.length)return null;
+  rows.sort((a,b)=>a.name.localeCompare(b.name));
+  return {ok:true,strictCountry:true,includeNearbyCountries:false,country,city,level,name:nameQuery,radius:requestedRadius,requestedRadius,autoRadius:false,expandedRadius:false,radiusStepsTried:[],national:false,countryWide:false,degraded:true,searchMode:'city-directory',center:{lat:null,lon:null,countryCode:'SR',display:city+', '+country},provider:'SCHOLARK verified current Suriname supplement',sourceStatus:[{source:'SCHOLARK verified current Suriname supplement',ok:true,count:rows.length},{source:'City geocoder',ok:false}],count:rows.length,schools:rows.slice(0,1500),taxonomy:SURINAME_TAXONOMY};
+}
 async function discover(body){
-  const country=clean(body.country||'Suriname')||'Suriname',city=clean(body.city),level=clean(body.level||'all').toLowerCase(),nameQuery=clean(body.name),autoRadius=body.autoRadius===true,requestedRadius=Math.max(25,Math.min(MAX_NEARBY_RADIUS,Number(body.radius)||25)),center=await resolveCenter(body,country,city),resolvedCity=clean(city||center.city),includeNearbyCountries=body.includeNearbyCountries===true&&center.mode!=='country';
+  const country=clean(body.country||'Suriname')||'Suriname',city=clean(body.city),level=clean(body.level||'all').toLowerCase(),nameQuery=clean(body.name),autoRadius=body.autoRadius===true,requestedRadius=Math.max(25,Math.min(MAX_NEARBY_RADIUS,Number(body.radius)||25));
+  let center;
+  try{center=await resolveCenter(body,country,city)}
+  catch(error){const directory=curatedDirectoryFallback(body,country,city,level,nameQuery,requestedRadius);if(directory)return directory;throw error}
+  const resolvedCity=clean(city||center.city),includeNearbyCountries=body.includeNearbyCountries===true&&center.mode!=='country';
   let radius=autoRadius?NEARBY_RADII[0]:requestedRadius;
   if(!Number.isFinite(center.lat)||!Number.isFinite(center.lon))throw new Error('Selected place could not be resolved');
   const countryCode=clean(center.countryCode||expectedCode(country)).toUpperCase(),countryWide=center.mode==='country',isSuriname=/^suriname$/i.test(country)||countryCode==='SR',national=isSuriname&&countryWide;
