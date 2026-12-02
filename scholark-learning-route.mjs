@@ -1266,7 +1266,8 @@ async function arkiWebSearch(query,key=process.env.BRAVE_SEARCH_API_KEY,fetcher=
 
 async function generate(mode,p){
   // Never accept client-supplied research results as verified sources.
-  p={...p,_webSources:[],_approvedFounderAnswer:''};
+  p={...p,_webSources:[]};
+  p._approvedFounderAnswer='';
   p._approvedFounderAge=founderAgeAt(process.env.SCHOLAVERUM_FOUNDER_BIRTH_DATE||'',founderPublicToday());
   if((mode==='general_ai'||mode==='tutor')&&!normalizeAttachments(p.attachments).length){
     const publicFact=scholarkPublicFactResult(p);
