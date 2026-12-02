@@ -161,7 +161,7 @@ function v281Refresh(){
  const root=$('#v280-editorial-home'),enabled=home()&&!document.hidden&&!reduced()&&!paused;
  document.body?.classList.toggle('v281-motion-paused',!enabled);
  if(!root)return;
- for(const el of $('[data-study-motion]',root))el.classList.toggle('study-active',enabled&&inView.has(el));
+ for(const el of $$('[data-study-motion]',root))el.classList.toggle('study-active',enabled&&inView.has(el));
 }
 function v281Setup(){
  const root=$('#v280-editorial-home');if(!root)return;
@@ -169,7 +169,7 @@ function v281Setup(){
   observer?.disconnect();inView.clear();observedRoot=root;
   if('IntersectionObserver' in window){
    observer=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting)inView.add(e.target);else inView.delete(e.target)}v281Refresh()},{threshold:.05});
-   $('[data-study-motion]',root).forEach(el=>observer.observe(el));
+   $$('[data-study-motion]',root).forEach(el=>observer.observe(el));
   }
  }
  v281Refresh();

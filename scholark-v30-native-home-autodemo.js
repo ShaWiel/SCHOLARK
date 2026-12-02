@@ -348,44 +348,13 @@
     },lite?8000:4800);
   }
   function ensureDemo(){stopDemo();}
-  function refreshLanguage(){
-    if(!isHome()||document.querySelector('#v280-editorial-home'))return;
-    const mode=currentDemoMode(),idx=demoModes.indexOf(mode);if(idx>=0)modeIndex=idx;
-    // Keep rotate/status timers and the current animation progress untouched.
-    // Only replace language-sensitive text for the frame that is already visible.
-    const input=$('#v29-prompt');
-    if(input&&document.activeElement!==input){
-      const language=uiLanguage(),bank=promptBanks[mode]?.[language]||promptBanks[mode]?.en||['Ask ARKI or open a SCHOLARK learning tool.'];
-      const step=Math.max(0,(promptSteps[mode]||1)-1);
-      typePrompt(input,bank[step%bank.length]);
-    }
-    const lc=uiLanguage(),schoolRows=schoolLiveLabels[lc]||schoolLiveLabels.en,aheadRows=aheadLiveLabels[lc]||aheadLiveLabels.en;
-    const displayed=Math.max(0,futureStep-1)%4;
-    const schoolLabel=$('.v30-school-live .v30-live-label'),caption=$('.v30-ahead-caption');
-    if(schoolLabel)schoolLabel.textContent=schoolRows[displayed%schoolRows.length];
-    if(caption)caption.textContent=aheadRows[displayed%aheadRows.length];
-    animateQualitySteps(mode);
-    window.__SCHOLARK_I18N__?.apply?.($('#v29-home-layer'));
-    window.__SCHOLARK_HOME_FOUNDATION__?.repair?.();
-  }
-
-  function syncModeFrame(mode){
-    if(!demoModes.includes(mode)||!isHome()||document.querySelector('#v280-editorial-home'))return;
-    const idx=demoModes.indexOf(mode);if(idx>=0)modeIndex=idx;
-    statusStep=0;animateQualitySteps(mode);
-    const input=$('#v29-prompt');
-    if(input&&document.activeElement!==input){
-      const language=uiLanguage(),bank=promptBanks[mode]?.[language]||promptBanks[mode]?.en||['Ask ARKI or open a SCHOLARK learning tool.'];
-      typePrompt(input,bank[0]);
-    }
-  }
+  function refreshLanguage(){stopDemo();}
+  function syncModeFrame(){stopDemo();}
 
   function sync(){restoreLegacy();if(isHome())ensureDemo();else stopDemo();}
   addEventListener('hashchange',()=>setTimeout(sync,50));
-  addEventListener('scholark-home-mode-change',e=>{const mode=e.detail?.mode,source=e.detail?.source||'manual';if(!mode||source==='auto')return;requestAnimationFrame(()=>syncModeFrame(mode))});
   addEventListener('popstate',()=>setTimeout(sync,50));
   addEventListener('pageshow',()=>setTimeout(sync,20));
-  addEventListener('scholark-language-ready',()=>{if(isHome())requestAnimationFrame(refreshLanguage)});
   addEventListener('scholark-performance-safe',()=>{stopDemo();if(isHome())setTimeout(ensureDemo,40)});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopDemo();else sync()});
   setTimeout(sync,120);
