@@ -30,7 +30,7 @@ const rings=[
 ];
 let stage=null,canvas=null,ctx=null,frontCanvas=null,frontCtx=null,observer=null,resizeObserver=null,raf=0,prevFrame=0;
 let inView=false,mouse=[0,0],started=0,progress=0,introMs=12000,quality=1,seq=0,elapsedPause=0;
-let renderedFrames=0,dimension=[0,0],lastPhase='',lastWidth=0,lastHeight=0;
+let renderedFrames=0,dimension=[0,0],lastPhase='',lastWidth=0,lastHeight=0,fallbackStillReady=false;
 function circle(c,x,y,r){c.beginPath();c.arc(x,y,r,0,TAU)}
 function glow(c,x,y,r,color,alpha){
  const g=c.createRadialGradient(x,y,1,x,y,Math.max(2,r));
@@ -255,8 +255,12 @@ function loop(now){
  if(progress>=12&&!elapsedPause){elapsedPause=1;try{sessionStorage.setItem('scholaverum_eclipse_seen','yes')}catch{}}
  const t=progress>=12?(12+(now-started-introMs)/1000):progress;
  // The 2D canvases are hidden once WebGL owns the planet. Preserve its shared timeline and logo, not redundant drawing.
- if(gpuOwnsPlanet())updatePhase(t);
- else{size();paint(t);renderedFrames++}
+ if(gpuOwnsPlanet()){
+  // Keep a complete still backup ready after the reveal, including on Skip.
+  // A single fallback frame avoids blank or partly revealed moons on GPU loss.
+  if(t>=12&&!fallbackStillReady){size();paint(16);renderedFrames++;fallbackStillReady=true}
+  updatePhase(t);
+ }else{size();paint(t);renderedFrames++;fallbackStillReady=t>=12}
  if(!reduced())raf=requestAnimationFrame(loop);
 }
 function playback(on){
@@ -288,7 +292,7 @@ function mount(){
   let seen=false;try{seen=sessionStorage.getItem('scholaverum_eclipse_seen')==='yes'}catch{}
   introMs=seen?3000:(mobile()?8000:12000);
   started=performance.now()-(seen?9000:0)*(introMs/12000);
-  elapsedPause=0;progress=0;renderedFrames=0;prevFrame=0;
+  elapsedPause=0;progress=0;renderedFrames=0;prevFrame=0;fallbackStillReady=false;
   size();
   observer?.disconnect();observer=null;
   if('IntersectionObserver' in window){
@@ -296,7 +300,7 @@ function mount(){
    observer.observe(host);
   }
   resizeObserver?.disconnect();resizeObserver=null;
-  if('ResizeObserver' in window){resizeObserver=new ResizeObserver(()=>{size();if(reduced())paint(16)});resizeObserver.observe(canvas)}
+  if('ResizeObserver' in window){resizeObserver=new ResizeObserver(()=>{size();fallbackStillReady=false;if(reduced())paint(16)});resizeObserver.observe(canvas)}
  }
  const bounds=host.getBoundingClientRect();
  if(reduced()){playback(false);size();paint(16)}
@@ -309,7 +313,7 @@ document.addEventListener('visibilitychange',()=>playback(!document.hidden));
 window.addEventListener('hashchange',()=>{if(!home())playback(false);setTimeout(mount,65)});
 window.addEventListener('pagehide',()=>playback(false));
 window.addEventListener('pageshow',()=>setTimeout(mount,60));
-window.addEventListener('resize',()=>{if(stage?.isConnected){size();if(reduced())paint(16)}},{passive:true});
+window.addEventListener('resize',()=>{if(stage?.isConnected){size();fallbackStillReady=false;if(reduced())paint(16)}},{passive:true});
 const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 motion?.addEventListener?.('change',()=>{if(!stage?.isConnected)return;if(reduced()){playback(false);size();paint(16)}else{started=performance.now()-12000;playback(true)}});
 ['scholaverum:prepaint-ready','scholaverum:editorial-home-mounted','scholark:topbar-ready','scholark-runtime-ready','scholark-return-home'].forEach(e=>window.addEventListener(e,()=>setTimeout(mount,55)));
