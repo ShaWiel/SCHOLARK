@@ -323,3 +323,19 @@ const arithmetic=vm.runInNewContext(route.slice(arithmeticStart,arithmeticEnd)+'
 for(const [q,exact] of [['What is 0.1 + 0.2?','3/10'],['bereken (8 - 2) × 3','18'],['1/3 + 1/6','1/2'],['2 + 3 * 4','14'],['-2 * (3 - 5)','4'],['8 / -4','-2'],['1 / 7','1/7']])assert.equal(arithmetic(q)?.exact,exact,q);
 for(const q of ['1 / 0','x + 3','solve 2x = 4','2 ** 10000','1;process.exit()','(1+2','1 2 + 3','a'.repeat(500),'1'.repeat(200)+'+2'])assert.equal(arithmetic(q),null,q);
 console.log('SCHOLAVERUM EXACT ARITHMETIC GROUNDING PASS');
+
+ // Keep the founder topic across several pronoun-only turns, but not a later unrelated request.
+const founderChain=[{role:'user',content:'Who founded SCHOLAVERUM?'},{role:'assistant',content:'Shakur Wielson founded it.'},{role:'user',content:'What are his plans?'},{role:'assistant',content:'His vision is an integrated student workspace.'},{role:'user',content:'And his goals?'},{role:'assistant',content:'Better explanations, reliability and security.'}];
+assert.match(askFounder('When will we see him?','English',founderChain),/No public appearance/);
+assert.match(askFounder('And his plans?','English',founderChain),/ARKI and AI Tutor/);
+assert.match(askFounder('Wat zijn de plannen van Shakur?','Dutch'),/ontwikkeldoelen/);
+assert.match(askFounder('What year was he born?','English',founderChain),/do not share/);
+assert.equal(askFounder('How old is he?','English',[...founderChain,{role:'user',content:'Tell me about Albert Einstein'},{role:'assistant',content:'He was a physicist.'}]),'');
+assert.doesNotMatch(askFounder('When will Shakur start charging?'),/started developing SCHOLAVERUM in August 2026, at age 16/);
+const earlier=[{role:'user',content:'For the orbital presentation remember: use a purple background, no yellow text.'},{role:'assistant',content:'I will retain the orbital color constraints.'},...Array.from({length:50},(_,i)=>({role:i%2?'assistant':'user',content:'Unrelated filler '+i}))];
+const recall=boundedHistory(earlier,'Revise the orbital presentation');
+assert.ok(recall.some(x=>x.content.includes('purple background')));
+assert.ok(recall.at(-1).content.includes('49'));
+assert.ok(recall.length<=30&&recall.reduce((n,x)=>n+x.content.length,0)<=96000);
+assert.ok(route.includes("p._approvedFounderAnswer=publicFact.result.answer"));
+console.log('SCHOLAVERUM RELEVANT RECALL AND FOUNDER CONTINUITY PASS');
