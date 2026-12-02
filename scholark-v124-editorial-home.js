@@ -72,53 +72,42 @@ const NL={
 'final.over':'WELKOM BIJ DE TOEKOMST','final.head':'ZET JE VOLGENDE STAP.','final.sub':'Een mooi idee begint met een vraag. Jouw volgende hoofdstuk begint hier.',
 'final.button':'Open de werkruimte','footer.copy':'Gebouwd voor nieuwsgierigheid. Ontworpen voor wat komt.'
 };
+Object.assign(EN,{"hero.eyebrow":"YOUR STUDY SPACE","hero.1":"Study smarter.","hero.2":"Learn deeply.","hero.3":"Grow daily.","hero.pitch":"Ask questions, prepare for exams, organize your notes and build skills — all in one student workspace.","hero.note":"Start free. Learn at your own pace.","intro.over":"A BETTER STUDY ROUTINE","intro.1":"From a question","intro.2":"to understanding.","intro.3":"From practice","intro.4":"to progress.","motion.pause":"Pause animations","motion.resume":"Resume animations","study.notes":"Notes","study.progress":"Progress","study.saved":"Example workspace","path.1":"Ask","path.2":"Understand","path.3":"Practice","path.4":"Grow","tool.7.name":"Study Ahead","tool.7.desc":"Prepare for upcoming topics.","tool.8.name":"Focus Sessions","tool.8.desc":"Make time for focused learning.","tool.9.name":"Files & Notes","tool.9.desc":"Keep your study materials organized."});Object.assign(NL,{"hero.eyebrow":"JOUW STUDIEOMGEVING","hero.1":"Studeer slimmer.","hero.2":"Leer grondig.","hero.3":"Groei elke dag.","hero.pitch":"Stel vragen, bereid examens voor, organiseer notities en ontwikkel vaardigheden — in één werkruimte.","hero.note":"Begin gratis. Leer op jouw tempo.","intro.over":"EEN BETERE STUDIEROUTINE","intro.1":"Van een vraag","intro.2":"naar begrip.","intro.3":"Van oefenen","intro.4":"naar vooruitgang.","motion.pause":"Pauzeer animaties","motion.resume":"Hervat animaties","study.notes":"Notities","study.progress":"Voortgang","study.saved":"Voorbeeldwerkruimte","path.1":"Vraag","path.2":"Begrijp","path.3":"Oefen","path.4":"Groei","tool.7.name":"Study Ahead","tool.7.desc":"Bereid je voor op nieuwe onderwerpen.","tool.8.name":"Focus Sessions","tool.8.desc":"Maak tijd voor geconcentreerd leren.","tool.9.name":"Files & Notes","tool.9.desc":"Organiseer je studiemateriaal."});
 const dicts=new Map([['en',EN],['nl',NL]]),pending=new Map();let translationEpoch=0;
 const t=key=>(dicts.get(lang())||EN)[key]||EN[key]||key;
 const k=(key,tag='span')=>'<'+tag+' data-v280-copy="'+key+'">'+esc(t(key))+'</'+tag+'>';
 const cta=(key,route,cls='acid')=>'<button type="button" class="v280-cta '+cls+'" data-v280-route="'+route+'">'+k(key)+' <span aria-hidden="true">↗</span></button>';
 const over=key=>'<div class="v280-overline">'+k(key)+'</div>';
+
 function markup(){
- const tapeWords='<span>'+k('tape.1')+'</span><b>✳</b><span>'+k('tape.2')+'</span><b>✳</b><span>'+k('tape.3')+'</span><b>✳</b>';
- const tabs=['arki','tutor','language','schools'].map((id,i)=>'<button type="button" class="v280-choice" role="tab" id="v280-tab-'+id+'" aria-selected="'+(i===0)+'" aria-controls="v280-demo" tabindex="'+(i===0?0:-1)+'" data-v280-tab="'+id+'"><span>'+k('tabs.'+id)+'</span><span aria-hidden="true">↗</span></button>').join('');
- const tools=['✺','✧','▦','▤','↗','◎'].map((icon,i)=>'<article class="v280-tool" data-v280-reveal><div class="v280-symbol" aria-hidden="true">'+icon+'</div><h3>'+k('tool.'+(i+1)+'.name')+'</h3><p>'+k('tool.'+(i+1)+'.desc')+'</p></article>').join('');
+ const tabs=['arki','tutor','language','schools'].map((id,i)=>'<button class="v280-choice" type="button" role="tab" id="v280-tab-'+id+'" aria-selected="'+(i===0)+'" aria-controls="v280-demo" tabindex="'+(i===0?0:-1)+'" data-v280-tab="'+id+'">'+k('tabs.'+id)+'</button>').join('');
+ const graphic=(id,body)=>'<div class="study-motion study-'+id+'" data-study-motion aria-hidden="true">'+body+'</div>';
+ const bars='<div class="study-bars"><i></i><i></i><i></i><i></i><i></i></div>';
+ const tools=[
+ ['ai','✳','<div class="study-chat"><i></i><i></i><i></i></div>'],
+ ['tutor','∑','<div class="study-equation"><b>x² = 49</b><b>x = ±7</b></div>'],
+ ['planner','▦','<div class="study-calendar">'+Array.from({length:14},()=>'<i></i>').join('')+'</div>'],
+ ['flashcards','▤','<div class="study-flash"><span>?</span><span>✓</span></div>'],
+ ['progress','↗',bars],
+ ['schools','⌖','<div class="study-map"><i></i><i></i><i></i></div>'],
+ ['study','↗','<div class="study-steps"><i></i><i></i><i></i><i></i></div>'],
+ ['focus','◷','<div class="study-clock"><i></i></div>'],
+ ['files','▤','<div class="study-paper"><i></i><i></i><i></i></div>']
+ ].map(([route,icon,art],i)=>'<article class="v280-tool"><span class="study-icon" aria-hidden="true">'+icon+'</span>'+graphic(route,art)+'<h3>'+k('tool.'+(i+1)+'.name')+'</h3><p>'+k('tool.'+(i+1)+'.desc')+'</p></article>').join('');
  return [
- '<section class="v280-hero" id="v280-hero" aria-labelledby="v280-headline"><div class="v280-grid-lines"></div><div class="v280-max">',
- '<div class="v280-hero-copy"><div class="v280-overline"><i class="v280-dot"></i>'+k('hero.eyebrow')+'</div>',
- '<h1 id="v280-headline">'+k('hero.1','span')+'<span class="v280-shift">'+k('hero.2')+'</span><span class="v280-outlined">'+k('hero.3')+'</span></h1>',
- '<p class="v280-hero-pitch">'+k('hero.pitch')+'</p><div class="v280-hero-actions">'+cta('hero.start','ai')+
- '<button type="button" class="v280-cta ghost" data-v280-scroll="v280-intro">'+k('hero.see')+' <span aria-hidden="true">↓</span></button></div>',
- '<p class="v280-hero-under">'+k('hero.note')+'</p><div class="v306-hero-signature" aria-hidden="true"><i></i><span>SCHOLAVERUM / YOUR LEARNING UNIVERSE</span></div></div>',
- '<div class="v280-hero-art v292-hero-art" aria-hidden="true"><div class="v292-sphere-stage"><div class="v292-sphere-volume"></div><div class="v292-depth-spin"><div class="v292-orbit one"></div><div class="v292-orbit two"></div><div class="v294-globe-side front"><span class="v294-globe-strip" style="--i:0;--x:-0.95833;--z:0.28565;--a:-73.4022deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:1;--x:-0.87500;--z:0.48412;--a:-61.0450deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:2;--x:-0.79167;--z:0.61095;--a:-52.3415deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:3;--x:-0.70833;--z:0.70588;--a:-45.0995deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:4;--x:-0.62500;--z:0.78062;--a:-38.6822deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:5;--x:-0.54167;--z:0.84059;--a:-32.7972deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:6;--x:-0.45833;--z:0.88878;--a:-27.2796deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:7;--x:-0.37500;--z:0.92702;--a:-22.0243deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:8;--x:-0.29167;--z:0.95652;--a:-16.9578deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:9;--x:-0.20833;--z:0.97806;--a:-12.0247deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:10;--x:-0.12500;--z:0.99216;--a:-7.1808deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:11;--x:-0.04167;--z:0.99913;--a:-2.3880deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:12;--x:0.04167;--z:0.99913;--a:2.3880deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:13;--x:0.12500;--z:0.99216;--a:7.1808deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:14;--x:0.20833;--z:0.97806;--a:12.0247deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:15;--x:0.29167;--z:0.95652;--a:16.9578deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:16;--x:0.37500;--z:0.92702;--a:22.0243deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:17;--x:0.45833;--z:0.88878;--a:27.2796deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:18;--x:0.54167;--z:0.84059;--a:32.7972deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:19;--x:0.62500;--z:0.78062;--a:38.6822deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:20;--x:0.70833;--z:0.70588;--a:45.0995deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:21;--x:0.79167;--z:0.61095;--a:52.3415deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:22;--x:0.87500;--z:0.48412;--a:61.0450deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span><span class="v294-globe-strip" style="--i:23;--x:0.95833;--z:0.28565;--a:73.4022deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="eager" decoding="async"></span></div><div class="v294-globe-side back"><span class="v294-globe-strip" style="--i:0;--x:-0.95833;--z:0.28565;--a:-73.4022deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:1;--x:-0.87500;--z:0.48412;--a:-61.0450deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:2;--x:-0.79167;--z:0.61095;--a:-52.3415deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:3;--x:-0.70833;--z:0.70588;--a:-45.0995deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:4;--x:-0.62500;--z:0.78062;--a:-38.6822deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:5;--x:-0.54167;--z:0.84059;--a:-32.7972deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:6;--x:-0.45833;--z:0.88878;--a:-27.2796deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:7;--x:-0.37500;--z:0.92702;--a:-22.0243deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:8;--x:-0.29167;--z:0.95652;--a:-16.9578deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:9;--x:-0.20833;--z:0.97806;--a:-12.0247deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:10;--x:-0.12500;--z:0.99216;--a:-7.1808deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:11;--x:-0.04167;--z:0.99913;--a:-2.3880deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:12;--x:0.04167;--z:0.99913;--a:2.3880deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:13;--x:0.12500;--z:0.99216;--a:7.1808deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:14;--x:0.20833;--z:0.97806;--a:12.0247deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:15;--x:0.29167;--z:0.95652;--a:16.9578deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:16;--x:0.37500;--z:0.92702;--a:22.0243deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:17;--x:0.45833;--z:0.88878;--a:27.2796deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:18;--x:0.54167;--z:0.84059;--a:32.7972deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:19;--x:0.62500;--z:0.78062;--a:38.6822deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:20;--x:0.70833;--z:0.70588;--a:45.0995deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:21;--x:0.79167;--z:0.61095;--a:52.3415deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:22;--x:0.87500;--z:0.48412;--a:61.0450deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span><span class="v294-globe-strip" style="--i:23;--x:0.95833;--z:0.28565;--a:73.4022deg"><img src="/scholaverum-official-logo-r290.webp" alt="" loading="lazy" decoding="async"></span></div></div></div>',
- '<div class="v280-floating top"><span>AI TUTOR</span><strong>Understand more.</strong><div class="v280-mini-lines"><i></i><i></i><i></i><i></i></div></div>',
- '<div class="v280-floating bottom"><span>ARKI · AI COMPANION</span><strong>Ready for your next idea.</strong><small>✳ Thought → action</small></div></div>',
- '</div><div class="v306-hero-dock" aria-label="SCHOLAVERUM feature navigation"><div class="v306-dock-label"><b>EXPLORE / 01—04</b><span>SCHOLAVERUM</span></div>',
- '<button class="v306-journey" type="button" data-v306-go="ai"><span class="v306-journey-symbol">✳</span><span class="v306-journey-text"><b>ARKI</b><small>INTELLIGENCE</small></span><i aria-hidden="true">↗</i></button>',
- '<button class="v306-journey" type="button" data-v306-go="tutor"><span class="v306-journey-symbol">∑</span><span class="v306-journey-text"><b>AI TUTOR</b><small>DISCOVERY</small></span><i aria-hidden="true">↗</i></button>',
- '<button class="v306-journey" type="button" data-v306-go="language"><span class="v306-journey-symbol">文</span><span class="v306-journey-text"><b>LANGUAGES</b><small>CONNECTION</small></span><i aria-hidden="true">↗</i></button>',
- '<button class="v306-journey" type="button" data-v306-go="schools"><span class="v306-journey-symbol">⌖</span><span class="v306-journey-text"><b>SCHOOLS</b><small>EXPLORATION</small></span><i aria-hidden="true">↗</i></button></div>',
- '<div class="v280-scroll-prompt">'+k('hero.scroll')+'<b aria-hidden="true">↓</b></div></section>',
- '<div class="v280-tape" aria-hidden="true"><div class="v280-tape-inner">'+tapeWords+tapeWords+'</div></div>',
- '<section class="v280-intro" id="v280-intro" aria-labelledby="v280-intro-title"><div class="v280-max">',
- '<div data-v280-reveal>'+over('intro.over')+'</div><h2 id="v280-intro-title" data-v280-reveal>'+k('intro.1')+'<br>'+k('intro.2')+'<br><em>'+k('intro.3')+'<br>'+k('intro.4')+'</em></h2>',
- '<div class="v280-intro-bottom" data-v280-reveal><p>'+k('intro.copy')+'</p><div class="v280-small">'+k('intro.note')+'</div></div>',
- '<div class="v306-intro-track" aria-hidden="true"><div class="v306-track-orbit"><span>01 / ASK</span><span>02 / UNDERSTAND</span><span>03 / CREATE</span><span>04 / GROW</span></div><div class="v306-track-core"><b>S</b><small>SCHOLAVERUM</small></div><div class="v306-track-foot">CURIOSITY IS A JOURNEY, NOT A DESTINATION</div></div></div></section>',
- '<section class="v280-feature-theater" id="v280-theater" aria-labelledby="v280-theater-title"><div class="v280-max">',
- '<div class="v280-section-head" data-v280-reveal><div><div class="v280-overline v280-acid">'+k('theater.over')+'</div><h2 id="v280-theater-title">'+k('theater.title')+'</h2></div><p>'+k('theater.sub')+'</p></div>',
- '<div class="v280-showcase" data-v280-reveal><div class="v280-selector"><div class="v280-selector-tabs" role="tablist" aria-label="Workspace feature previews">'+tabs+'</div><small>'+k('theater.foot')+'</small></div>',
- '<div class="v280-screen" id="v280-demo" role="tabpanel" aria-labelledby="v280-tab-arki" tabindex="0"><div class="v280-app" id="v280-app-preview"></div></div></div>',
- '<div class="v280-showcase-bottom" data-v280-reveal><p>'+k('theater.foot')+'</p><button type="button" class="v280-cta acid" data-v280-open-feature>'+k('theater.open')+' <span aria-hidden="true">↗</span></button></div></div></section>',
- '<div class="v280-duo" id="v280-future"><section class="v280-panel lime" aria-labelledby="v280-lang-head">',
- over('duo.lang.over')+'<h2 id="v280-lang-head" data-v280-reveal>'+k('duo.lang.head')+'</h2><p data-v280-reveal>'+k('duo.lang.body')+'</p>'+cta('duo.lang.btn','language','ink'),
- '<div class="v280-panel-graphic" aria-hidden="true"><div class="v280-languages"><div>HOLA</div><div>你好</div><div>HELLO</div></div></div></section>',
- '<section class="v280-panel purple" aria-labelledby="v280-school-head">'+over('duo.schools.over')+
- '<h2 id="v280-school-head" data-v280-reveal>'+k('duo.schools.head')+'</h2><p data-v280-reveal>'+k('duo.schools.body')+'</p>'+cta('duo.schools.btn','schools','ink'),
- '<div class="v280-panel-graphic" aria-hidden="true"><div class="v280-navigator"></div></div></section></div>',
- '<section class="v280-toolkit" id="v280-tools" aria-labelledby="v280-tools-title"><div class="v280-max"><div data-v280-reveal>'+over('tools.over')+'</div><h2 id="v280-tools-title" data-v280-reveal>'+k('tools.title')+'</h2><div class="v280-tools">'+tools+'</div></div></section>',
+ '<section class="v280-hero" id="v280-hero" aria-labelledby="v280-headline"><div class="v280-max study-hero-grid"><div class="v280-hero-copy">',
+ over('hero.eyebrow')+'<h1 id="v280-headline">'+k('hero.1')+' <em>'+k('hero.2')+'</em> '+k('hero.3')+'</h1><p class="v280-hero-pitch">'+k('hero.pitch')+'</p><div class="v280-hero-actions">'+cta('hero.start','ai')+'<button type="button" class="v280-cta ghost" data-v280-scroll="v280-theater">'+k('hero.see')+' ↓</button></div><p class="v280-hero-under">'+k('hero.note')+'</p><button class="study-pause" type="button" data-study-pause aria-pressed="false">'+k('motion.pause')+'</button></div>',
+ '<div class="v280-hero-art study-motion" data-study-motion aria-hidden="true"><div class="study-desk"><div class="study-desk-head"><img src="/scholaverum-official-logo-r290.webp" alt="" width="38" height="38"><b>SCHOLAVERUM</b><span>•••</span></div><div class="study-desk-content"><div class="study-notebook"><small>01 / '+k('study.notes')+'</small><strong>f(x) = x²</strong><svg viewBox="0 0 220 110" aria-hidden="true"><path d="M10 90H210M110 8V100" stroke="#7886a4" fill="none"/><path d="M22 12 Q110 175 198 12" stroke="#b3f56a" fill="none" stroke-width="3" stroke-linecap="round" class="study-curve"/></svg><div class="study-paper"><i></i><i></i><i></i></div></div><div class="study-side"><div class="study-mini"><small>02 / ARKI</small><div class="study-chat"><i></i><i></i><i></i></div></div><div class="study-mini"><small>03 / '+k('study.progress')+'</small>'+bars+'</div></div></div><div class="study-desk-foot"><span>✓ '+k('study.saved')+'</span><span>◷ 25:00</span></div></div></div></div></section>',
+ '<section class="v280-intro" id="v280-intro"><div class="v280-max"><div class="study-section-heading">'+over('intro.over')+'<h2>'+k('intro.1')+' '+k('intro.2')+' <em>'+k('intro.3')+' '+k('intro.4')+'</em></h2><p>'+k('intro.copy')+'</p></div><div class="study-path study-motion" data-study-motion>'+['path.1','path.2','path.3','path.4'].map((x,i)=>'<div><b>0'+(i+1)+'</b>'+k(x)+'</div>').join('')+'</div></div></section>',
+ '<section class="v280-feature-theater" id="v280-theater"><div class="v280-max"><div class="study-section-heading">'+over('theater.over')+'<h2 id="v280-theater-title">'+k('theater.title')+'</h2><p>'+k('theater.sub')+'</p></div><div class="v280-showcase"><div class="v280-selector"><div class="v280-selector-tabs" role="tablist" aria-label="Workspace feature previews">'+tabs+'</div><small>'+k('theater.foot')+'</small><button type="button" class="v280-cta acid" data-v280-open-feature>'+k('theater.open')+' ↗</button></div><div class="v280-screen study-motion" data-study-motion id="v280-demo" role="tabpanel" aria-labelledby="v280-tab-arki" tabindex="0"><div class="v280-app" id="v280-app-preview"></div></div></div></div></section>',
+ '<div class="v280-duo v280-max" id="v280-future"><section class="v280-panel lime">'+over('duo.lang.over')+'<h2>'+k('duo.lang.head')+'</h2><p>'+k('duo.lang.body')+'</p>'+graphic('language','<div class="study-words"><b>Hola</b><b>Bonjour</b><b>你好</b></div>')+cta('duo.lang.btn','language','ink')+'</section><section class="v280-panel purple">'+over('duo.schools.over')+'<h2>'+k('duo.schools.head')+'</h2><p>'+k('duo.schools.body')+'</p>'+graphic('schools','<div class="study-map"><i></i><i></i><i></i></div>')+cta('duo.schools.btn','schools','ink')+'</section></div>',
+ '<section class="v280-toolkit" id="v280-tools"><div class="v280-max"><div class="study-section-heading">'+over('tools.over')+'<h2>'+k('tools.title')+'</h2></div><div class="v280-tools">'+tools+'</div></div></section>',
  '<div class="v280-pricing-slot" id="v280-pricing-slot" aria-label="SCHOLAVERUM plans and pricing"></div>',
- '<section class="v280-final" id="v280-start" aria-labelledby="v280-start-title"><div class="v306-final-orbit" aria-hidden="true"><span>ARKI</span><span>STUDY</span><span>CREATE</span><span>DISCOVER</span></div><div class="v280-overline v280-acid" data-v280-reveal>'+k('final.over')+'</div><h2 id="v280-start-title" data-v280-reveal>'+k('final.head')+'</h2><p>'+k('final.sub')+'</p>'+cta('final.button','dashboard')+'</section>',
- '<footer class="v280-footer"><strong>SCHOLAVERUM</strong><span>'+k('footer.copy')+'</span><a href="#home" data-v280-scroll="v280-hero">↑ Back to top</a></footer>'
+ '<section class="v280-final" id="v280-start">'+over('final.over')+'<h2>'+k('final.head')+'</h2><p>'+k('final.sub')+'</p>'+cta('final.button','dashboard')+'</section>',
+ '<footer class="v280-footer"><strong>SCHOLAVERUM</strong><span>'+k('footer.copy')+'</span><a href="#home" data-v280-scroll="v280-hero">↑</a></footer>'
  ].join('');
 }
+
 let chosen='arki';
 function scene(id){
  const frame='<div class="v280-app-top"><b>SCHOLAVERUM</b><span>● ● ●</span></div>';
@@ -165,72 +154,32 @@ async function translate(){
    dicts.set(code,out);renderCopy(out);
  }catch{}
 }
-let observer=null,observedRoot=null,pointerHero=null,scrollFrame=0;
-function animate(){
- const root=$('#v280-editorial-home');if(!root||reduced()||!('IntersectionObserver' in window))return;
- if(observer&&observedRoot===root)return;observer?.disconnect();observedRoot=root;
- observer=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting){e.target.classList.add('v280-shown');observer.unobserve(e.target)}}},{threshold:.04,rootMargin:'0px 0px 80px 0px'});
- $$('[data-v280-reveal]',root).forEach(e=>observer.observe(e));document.documentElement.classList.add('v280-motion');
-}
-function pointer(){
- if(reduced()||!matchMedia?.('(pointer:fine)').matches)return;
- const hero=$('#v280-hero'),art=$('.v280-hero-art',hero||document);if(!hero||!art||pointerHero===hero)return;pointerHero=hero;let frame=0;
- hero.addEventListener('pointermove',ev=>{const box=hero.getBoundingClientRect(),x=((ev.clientX-box.left)/box.width-.5)*25,y=((ev.clientY-box.top)/box.height-.5)*25;
-  if(!frame)frame=requestAnimationFrame(()=>{frame=0;art.style.setProperty('--v280-x',x.toFixed(1)+'px');art.style.setProperty('--v280-y',y.toFixed(1)+'px');hero.style.setProperty('--v281-pointer-x',((ev.clientX-box.left)/box.width*100).toFixed(1)+'%');hero.style.setProperty('--v281-pointer-y',((ev.clientY-box.top)/box.height*100).toFixed(1)+'%')})},{passive:true});
- hero.addEventListener('pointerleave',()=>{art.style.setProperty('--v280-x','0px');art.style.setProperty('--v280-y','0px')},{passive:true});
-}
-/* r281 motion lifecycle. Observers pause offscreen animation and release it on return. */
-let v281StageObserver=null,v281Root=null,v281Targets=[],v281Listeners=false;
-const v281Moving=el=>{
- const r=el.getBoundingClientRect();
- return r.height>0&&r.bottom>-120&&r.top<innerHeight+120;
-};
-function v281Toggle(el,on){
- el.classList.toggle('v281-inview',on);
- if(el.classList.contains('v280-panel-graphic'))el.classList.toggle('v281-on-screen',on);
-}
+
+let observer=null,observedRoot=null,paused=false;
+const inView=new Set();
 function v281Refresh(){
- const enabled=home()&&!document.hidden&&!reduced();
+ const root=$('#v280-editorial-home'),enabled=home()&&!document.hidden&&!reduced()&&!paused;
  document.body?.classList.toggle('v281-motion-paused',!enabled);
- for(const el of v281Targets)v281Toggle(el,enabled&&v281Moving(el));
+ if(!root)return;
+ for(const el of $('[data-study-motion]',root))el.classList.toggle('study-active',enabled&&inView.has(el));
 }
 function v281Setup(){
- const root=$('#v280-editorial-home');
- if(!root)return;
- // These illustrations get the same one-time scroll reveal as the editorial copy.
- $$('.v280-panel-graphic',root).forEach(node=>node.setAttribute('data-v280-reveal',''));
- if(v281StageObserver&&v281Root===root){v281Refresh();return}
- v281StageObserver?.disconnect();v281StageObserver=null;v281Root=root;
- v281Targets=$$('.v280-hero,.v280-tape,.v280-screen,.v280-panel-graphic',root);
- if('IntersectionObserver' in window){
-  v281StageObserver=new IntersectionObserver(entries=>{
-   const enabled=home()&&!document.hidden&&!reduced();
-   for(const e of entries)v281Toggle(e.target,enabled&&e.isIntersecting);
-  },{threshold:0,rootMargin:'120px 0px 120px 0px'});
-  v281Targets.forEach(el=>v281StageObserver.observe(el));
- }else v281StageObserver={disconnect(){}};
- if(!v281Listeners){
-  v281Listeners=true;
-  document.addEventListener('visibilitychange',v281Refresh);
-  window.addEventListener('pagehide',()=>document.body?.classList.add('v281-motion-paused'));
-  window.addEventListener('focus',v281Refresh);
-  window.addEventListener('resize',v281Refresh,{passive:true});
-  const mq=window.matchMedia?.('(prefers-reduced-motion: reduce)');
-  if(mq?.addEventListener)mq.addEventListener('change',v281Refresh);
+ const root=$('#v280-editorial-home');if(!root)return;
+ if(root!==observedRoot){
+  observer?.disconnect();inView.clear();observedRoot=root;
+  if('IntersectionObserver' in window){
+   observer=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting)inView.add(e.target);else inView.delete(e.target)}v281Refresh()},{threshold:.05});
+   $('[data-study-motion]',root).forEach(el=>observer.observe(el));
+  }
  }
  v281Refresh();
 }
-function v281Parallax(){
- if(!home()||reduced()||window.matchMedia?.('(max-width:780px)').matches)return;
- const hero=$('#v280-hero');if(!hero)return;
- const rect=hero.getBoundingClientRect();
- if(rect.bottom<0||rect.top>innerHeight)return;
- const amount=Math.max(0,Math.min(1,-rect.top/Math.max(1,rect.height)));
- hero.style.setProperty('--v281-parallax',(-65*amount).toFixed(1)+'px');
-}
+document.addEventListener('visibilitychange',v281Refresh);
+window.addEventListener('pagehide',()=>{document.body?.classList.add('v281-motion-paused');for(const el of inView)el.classList.remove('study-active')});
+window.addEventListener('pageshow',v281Refresh);
+window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change',v281Refresh);
+document.addEventListener('click',e=>{const btn=e.target.closest?.('[data-study-pause]');if(!btn||!home())return;paused=!paused;btn.setAttribute('aria-pressed',String(paused));const copy=btn.querySelector('[data-v280-copy]');if(copy){copy.dataset.v280Copy=paused?'motion.resume':'motion.pause';copy.textContent=t(copy.dataset.v280Copy)}v281Refresh()});
 
-function progress(){scrollFrame=0;if(!home())return;const bar=$('#v280-progress');if(!bar)return;const max=Math.max(1,document.documentElement.scrollHeight-innerHeight);bar.style.transform='scaleX('+Math.max(0,Math.min(1,scrollY/max))+')';v281Parallax()}
-const queueProgress=()=>{if(!scrollFrame)scrollFrame=requestAnimationFrame(progress)};
 let pricingEntryPending=false;
 function normalizePricingEntry(){
  if((location.hash||'').toLowerCase()!=='#pricing')return;
@@ -260,7 +209,7 @@ function sync(){
  mount();
  const pricing=$('#v41-home-pricing'),slot=$('#v280-pricing-slot');
  if(pricing&&slot&&pricing.parentElement!==slot)slot.appendChild(pricing);
- bridgeWorkspaceCTA();nav();v281Setup();animate();pointer();translate();queueProgress();
+ bridgeWorkspaceCTA();nav();v281Setup();translate();window.__SCHOLARK_V30_DEMO__?.stop?.();
  revealPricingOnEntry();
 }
 document.addEventListener('click',ev=>{
@@ -277,15 +226,15 @@ document.addEventListener('keydown',ev=>{
  if(ev.key==='Home')at=0;else if(ev.key==='End')at=3;else at=(at+(['ArrowRight','ArrowDown'].includes(ev.key)?1:-1)+ids.length)%ids.length;
  ev.preventDefault();choose(ids[at]);$('#v280-tab-'+ids[at])?.focus();
 });
-window.addEventListener('scroll',queueProgress,{passive:true});window.addEventListener('resize',queueProgress,{passive:true});
+
 let syncTimer=0;const scheduleSync=(delay=40)=>{if(syncTimer)return;syncTimer=setTimeout(()=>{syncTimer=0;sync()},delay)};
 window.addEventListener('hashchange',()=>scheduleSync(60));window.addEventListener('pageshow',()=>scheduleSync(40));
 ['scholark:canonical-home-host-ready','scholark:topbar-ready','scholark-runtime-ready','scholark-return-home','scholark-route-painted'].forEach(event=>window.addEventListener(event,()=>scheduleSync(50)));
 ['scholark-language-ready','scholark-language-applied','scholark-language-change'].forEach(event=>window.addEventListener(event,()=>setTimeout(translate,100)));
-const stylesheetUrl='scholark-v124-editorial-home.css?v=20261031-r306';
+const stylesheetUrl='scholark-v124-editorial-home.css?v=20261202-r310-student';
 let stylesheet=document.getElementById('scholaverum-home-style');
 if(!stylesheet){stylesheet=document.createElement('link');stylesheet.id='scholaverum-home-style';stylesheet.rel='stylesheet';document.head.appendChild(stylesheet)}
 if(stylesheet.getAttribute('href')!==stylesheetUrl)stylesheet.href=stylesheetUrl;
 [0,160,500,1300].forEach(ms=>setTimeout(()=>scheduleSync(0),ms));
-window.__SCHOLAVERUM_R280_HOME__={sync,choose,home,version:'r281-motion-home'};
+window.__SCHOLAVERUM_R280_HOME__={sync,choose,home,version:'r310-student-home'};
 })();

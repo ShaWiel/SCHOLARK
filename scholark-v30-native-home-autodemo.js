@@ -347,18 +347,9 @@
       animateLearning();animateFuture();animateQualitySteps();
     },lite?8000:4800);
   }
-  function ensureDemo(){
-    if(document.querySelector('#v280-editorial-home')||!isHome()||document.documentElement.classList.contains('scholark-runtime-loading')||document.documentElement.classList.contains('scholark-route-loading')||document.documentElement.classList.contains('scholark-language-switching')){stopDemo();return}
-    mountNative();addLiveBadge();enhanceLearning();enhanceFuture();wirePause();
-    const mode=currentDemoMode(),idx=demoModes.indexOf(mode);if(idx>=0)modeIndex=idx;
-    if(!rotateTimer){
-      setAutoMode(mode);
-      animateLearning();animateFuture();animateQualitySteps();
-    }
-    startTimers();
-  }
+  function ensureDemo(){stopDemo();}
   function refreshLanguage(){
-    if(!isHome())return;
+    if(!isHome()||document.querySelector('#v280-editorial-home'))return;
     const mode=currentDemoMode(),idx=demoModes.indexOf(mode);if(idx>=0)modeIndex=idx;
     // Keep rotate/status timers and the current animation progress untouched.
     // Only replace language-sensitive text for the frame that is already visible.
@@ -379,7 +370,7 @@
   }
 
   function syncModeFrame(mode){
-    if(!demoModes.includes(mode)||!isHome())return;
+    if(!demoModes.includes(mode)||!isHome()||document.querySelector('#v280-editorial-home'))return;
     const idx=demoModes.indexOf(mode);if(idx>=0)modeIndex=idx;
     statusStep=0;animateQualitySteps(mode);
     const input=$('#v29-prompt');

@@ -1,0 +1,3 @@
+# Student-first homepage r310
+
+Replace cosmic homepage with a student workspace illustration, math, chat, quiz, study plans, flashcards, focus, language, school map and notes. Use bounded CSS motion with a single IntersectionObserver, pause control, reduced motion and route/tab suspension. Preserve pricing ownership and checkout. Remove former cinematic modules from the loader and direct v100 inclusion; legacy files remain in repository for rollback. No database schema or payment changes. Release requires CI, CodeQL and production release gate; do not treat this commit as deployed before verification.
