@@ -22,7 +22,7 @@ const cfg={
 };
 const cards=['arki','tutor','language','focus'];
 const state={mounts:0,frames:0,visible:false,active:'arki',theater:'arki',reduced:reduce(),parallax:[0,0],last:0};
-const contexts=new Map(),stars=new Map();
+const contexts=new WeakMap(),stars=new Map();
 let raf=0,cardSection=null,theaterSection=null,cardInView=false,theaterInView=false,observer=null,lastMotion=0;
 const seedRand=(seed)=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
 const hexRGBA=(color,a)=>{const h=color.replace('#','');const n=parseInt(h,16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')'};
@@ -418,12 +418,15 @@ function draw(card,now){
 function drawTheater(now){
  const root=$('#v280-demo'),preview=$('#v280-app-preview',root);
  const canvas=$('#v303-theater-world',root);if(!canvas||!preview)return;
- if(root.dataset.v307Gpu==='1'){state.theater=preview.dataset.scene||'arki';root.dataset.v303World=state.theater;return}
  const key=preview.dataset.scene||'arki';
+ state.theater=key;root.dataset.v303World=key;
+ // The GPU can become ready before the first fallback frame. Keep one correctly sized,
+ // painted fallback per selection, including after resize, but avoid animating it under WebGL.
  const p=prepare(canvas,1100);if(!p)return;
+ const signature=key+':'+canvas.width+'x'+canvas.height;
+ if(root.dataset.v307Gpu==='1'&&canvas.dataset.v303Fallback===signature)return;
  const tilt=[state.parallax[0]*.9,state.parallax[1]*.7];
- paintWorld(p.ctx,p.w,p.h,key,now,tilt,true);state.theater=key;
- root.dataset.v303World=key;
+ paintWorld(p.ctx,p.w,p.h,key,now,tilt,true);canvas.dataset.v303Fallback=signature;
 }
 function activeCards(){
  const section=$('#v298-feature-gallery');
