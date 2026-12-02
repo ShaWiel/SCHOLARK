@@ -433,7 +433,7 @@ function init(node,key){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){console.warn('[SCHOLAVERUM] WebGL linking fallback:',gl.getProgramInfoLog(program));gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();return null}
  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
  gl.useProgram(program);const pos=gl.getAttribLocation(program,'position');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
- const obj={node,gl,program,buffer,key,visible:false,ready:false,lastSize:'',lastFrame:0,uniforms:{}};
+ const obj={node,host:node.parentElement,gl,program,buffer,key,visible:false,ready:false,lastSize:'',lastFrame:0,uniforms:{}};
  ['resolution','pointer','time','scene','introProgress','quality'].forEach(k=>{obj.uniforms[k]=gl.getUniformLocation(program,k)});
  return obj;
 }
@@ -471,7 +471,7 @@ function suspend(){
  if(!releaseTimer)releaseTimer=setTimeout(()=>{releaseTimer=0;if(!HOME())clear()},2200);
 }
 function releaseStage(obj){
- const host=obj.node.parentElement;
+ const host=obj.host||obj.node.parentElement;
  // Unregister before disposing so delayed loss/restoration events cannot revive a retired scene.
  stages.delete(obj.node);
  if(host){watcher?.unobserve(host);host.classList.remove('v307-has-gpu');delete host.dataset.v307Gpu;delete host.dataset.v308Planet;delete host.dataset.v309Hero;}
@@ -526,10 +526,13 @@ function prime(slot){
  return active;
 }
 function attach(host,key,role){
- if(!host||host.querySelector(':scope > canvas.v307-gpu'))return;
+ if(!host)return;
+ const existing=host.querySelector(':scope > canvas.v307-gpu');
+ if(existing&&stages.has(existing))return;
+ if(existing){existing.remove();host.classList.remove('v307-has-gpu');delete host.dataset.v307Gpu;delete host.dataset.v308Planet;delete host.dataset.v309Hero;}
  const node=document.createElement('canvas');node.className='v307-gpu '+role;node.setAttribute('aria-hidden','true');node.dataset.scene=key;
  host.prepend(node);
- const slot={node,key,gl:null,visible:false,ready:false,lastSize:''};stages.set(node,slot);
+ const slot={node,host,key,gl:null,visible:false,ready:false,lastSize:''};stages.set(node,slot);
  node.addEventListener('webglcontextlost',e=>{
   e.preventDefault();const current=stages.get(node);
   if(!current)return;
