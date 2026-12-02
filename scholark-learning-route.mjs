@@ -553,16 +553,16 @@ function instructions(mode,p){
 // Preserve source formatting and prioritize the latest turns inside a bounded context window.
 function boundedLearningHistory(history,prompt=''){
   if(!Array.isArray(history))return [];
-  const turns=history.slice(-60).filter(item=>['user','assistant'].includes(item?.role)&&typeof item.content==='string'&&item.content.trim());
+  const turns=history.slice(-1000).filter(item=>['user','assistant'].includes(item?.role)&&typeof item.content==='string'&&item.content.trim());
   const recent=turns.slice(-24),older=turns.slice(0,-24);
   const stop=new Set('what which when where why how that this with from have will your about please would could should tell more want need make give just also there their them then because continue again previous next same het een van dat die wat hoe waarom waar wanneer voor met naar mijn jouw zijn haar deze meer doen maak geef graag moet wil kan verder vorige dezelfde'.split(' '));
-  const words=text=>[...new Set((String(text||'').slice(0,16000).normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}_-]{3,}/gu)||[]).filter(w=>!stop.has(w)))].slice(0,120);
+  const words=text=>[...new Set((String(text||'').slice(0,6000).normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}_-]{3,}/gu)||[]).filter(w=>!stop.has(w)))].slice(0,120);
   const focus=new Set(words([prompt,...recent.filter(x=>x.role==='user').slice(-2).map(x=>x.content.slice(0,2000))].join(' ')));
   // Retain a small number of relevant older user constraints and adjacent replies
   // instead of blindly dropping them at the 30-message boundary.
   const candidates=older.map((item,index)=>{
     const overlap=words(item.content).filter(w=>focus.has(w)).length;
-    const constraint=/\b(?:remember|correction|actually|always|never|keep|must|instead|use|correctie|onthoud|altijd|nooit|behoud|gebruik|bedoel)\b/i.test(item.content);
+    const constraint=/\b(?:remember|correction|actually|always|never|keep|must|instead|use|correctie|onthoud|altijd|nooit|behoud|gebruik|bedoel)\b/i.test(item.content.slice(0,6000));
     return {index,score:overlap?Math.min(overlap,8)*2+(item.role==='user'?3:0)+(constraint?3:0):0};
   }).filter(row=>row.score>0).sort((a,b)=>b.score-a.score||b.index-a.index);
   const chosen=new Set();
