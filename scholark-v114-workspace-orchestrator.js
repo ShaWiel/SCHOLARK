@@ -12,7 +12,7 @@
   const tutorDisplayName=()=>{try{const v=clean(localStorage.getItem('scholark_tutor_name_v1')||'').replace(/[<>]/g,'').slice(0,24);return v||'AI Tutor'}catch{return'AI Tutor'}};
   const toolName=id=>id==='tutor'?tutorDisplayName():(NAMES[id]||id);
   const HANDOFF='scholark_v114_handoff';
-  let activeActions=new Map(),raf=0,mutationTimer=0,consumeTimer=0,lastSignature='';
+  let activeActions=new Map(),raf=0,mutationTimer=0,observerTimer=0,consumeTimer=0,lastSignature='';
 
   const style=document.createElement('style');style.id='scholark-v114-style';style.textContent=[
     '.v114-connect{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 14px;padding:12px 14px;border-radius:18px;background:linear-gradient(120deg,#17191f,#27213e);color:#fff;box-shadow:0 16px 42px rgba(31,27,63,.12);font-family:Inter,system-ui;position:relative;overflow:hidden}',
@@ -314,8 +314,10 @@
 
   const observer=new MutationObserver(muts=>{
     if(!document.body.classList.contains('v51-workspace')&&!$('#v50-school.open'))return;
-    if(!muts.some(m=>m.addedNodes.length||m.removedNodes.length))return;
-    clearTimeout(mutationTimer);mutationTimer=setTimeout(()=>refresh(false),150)
+    // Ignore our own bar's internal repaint. Route/root insertions and removals still count.
+    if(!muts.some(m=>(m.addedNodes.length||m.removedNodes.length)&&!m.target.closest?.('.v114-connect')))return;
+    // Coalesce bursts without indefinitely delaying a refresh or cancelling a language/route retry.
+    if(!observerTimer)observerTimer=setTimeout(()=>{observerTimer=0;refresh(false)},150)
   });
   observer.observe(document.documentElement,{subtree:true,childList:true});
   addEventListener('hashchange',()=>{
