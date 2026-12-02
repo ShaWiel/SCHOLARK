@@ -43,40 +43,21 @@ try{
  assert.ok(mobile.width>90&&mobile.natural>0&&mobile.display!=='none','official Dashboard brand remains visible on mobile');
  await page.setViewportSize({width:1440,height:900});
  await page.goto(base+'/#home',{waitUntil:'domcontentloaded',timeout:45000});
- // r308 preserves the old canvas only as a fallback. When WebGL2 succeeds,
-  // it must be attached but hidden under the physical 3D homeworld.
-  await page.waitForSelector('.v299-planet-canvas',{state:'attached',timeout:35000});
- await page.waitForFunction(()=>{const c=document.querySelector('.v299-planet-canvas');return !!c&&c.width>300&&c.height>300},null,{timeout:20000});
- const hero=await page.evaluate(()=>{
-  const art=document.querySelector('#v280-editorial-home .v280-hero-art'),engine=art?.querySelector('.v299-universe'),canvas=engine?.querySelector('canvas'),img=engine?.querySelector('img');
-  return {engines:art?.querySelectorAll('.v299-universe').length,oldGlobe:art?.querySelectorAll('.v296-atom,.v292-sphere-stage').length,canvasWidth:canvas?.width,canvasHeight:canvas?.height,logo:img?.getAttribute('src'),heroCards:art?.querySelectorAll('.v280-floating').length,nav:!!document.querySelector('#v298-nav-what')};
- });
- const planetLayers=await page.evaluate(()=>({
-   gpu:document.querySelector('#v280-hero')?.dataset.v308Planet==='celestial-homeworld',
-   fallbackVisibility:getComputedStyle(document.querySelector('.v299-planet-canvas')).visibility
-  }));
-  if(planetLayers.gpu)assert.equal(planetLayers.fallbackVisibility,'hidden','r308 WebGL planet replaces old flat planetary layer');
-  else assert.notEqual(planetLayers.fallbackVisibility,'hidden','legacy planet remains visible when WebGL is unavailable');
-  assert.equal(hero.engines,1,'exactly one cinematic engine is mounted');
- assert.equal(hero.oldGlobe,0,'retired globe and flattened strips must not remain');
- assert.ok(hero.canvasWidth>300&&hero.canvasHeight>300,'orbital visuals render as a sharp canvas');
- assert.equal(hero.logo,'scholaverum-planet-crest-r300.webp','custom uploaded graduation S replaces the former planet logo');
- assert.equal(hero.heroCards,2,'preserve ARKI and AI Tutor hero cards');
- assert.equal(hero.nav,false,'retired cinematic presentation entry stays removed');
+
+ await page.waitForSelector('#v280-hero .study-desk img',{state:'visible',timeout:35000});
+ const hero=await page.locator('#v280-hero .study-desk img').evaluate(el=>({src:el.getAttribute('src'),width:el.getBoundingClientRect().width}));
+ assert.equal(hero.src,NEW,'official logo remains in the student desk');
+ assert.ok(hero.width>20);
+ assert.equal(await page.locator('#v280-hero .study-desk').count(),1);
+ assert.equal(await page.locator('#v280-editorial-home canvas,.v292-sphere-stage,.v299-universe').count(),0);
+ assert.equal(await page.locator('#v298-nav-what').count(),0);
  await page.setViewportSize({width:390,height:844});
- const mobileHero=await page.evaluate(()=>({
-  count:document.querySelectorAll('#v280-hero .v299-universe').length,
-  width:document.querySelector('.v299-universe')?.getBoundingClientRect().width,
-  overflow:document.documentElement.scrollWidth-innerWidth
- }));
- assert.equal(mobileHero.count,1,'returning home should not duplicate the planetary cinematic engine');
- assert.ok(mobileHero.width>100,'mobile visual must stay visible');
- assert.ok(mobileHero.overflow<=8,'no mobile horizontal overflow');
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth<=8));
  const reduced=await browser.newPage({viewport:{width:1100,height:800},reducedMotion:'reduce'});
  await reduced.goto(base+'/#home',{waitUntil:'domcontentloaded',timeout:45000});
- await reduced.waitForSelector('.v299-logo',{state:'visible',timeout:30000});
- assert.equal(await reduced.locator('.v299-logo').evaluate(el=>getComputedStyle(el).animationName),'none','reduced motion disables rotating image');
+ await reduced.waitForSelector('#v280-hero .study-desk',{state:'visible',timeout:30000});
+ assert.equal(await reduced.locator('.study-bars i').first().evaluate(el=>getComputedStyle(el).animationName),'none');
  await reduced.close();
- assert.deepEqual(errors,[],'branding and cinematic swap must not throw page errors');
- console.log('PASS r298 official brand: native logo, new eclipse planetary engine, workspace identity, reduced motion and responsive layout');
+ assert.deepEqual(errors,[]);
+ console.log('PASS official branding, student desk, responsive and reduced motion');
 }finally{await browser.close()}

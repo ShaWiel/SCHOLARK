@@ -11,7 +11,7 @@ try{
   await page.goto(origin+'/#home',{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>{
     const root=document.querySelector('#v280-editorial-home');
-    return !!root&&!!document.querySelector('#v280-editorial-home .v280-hero')&&document.querySelectorAll('#v280-editorial-home .v280-tool').length===6&&!!document.querySelector('#v280-header-links');
+    return !!root&&!!document.querySelector('#v280-editorial-home .v280-hero')&&document.querySelectorAll('#v280-editorial-home .v280-tool').length===9&&!!document.querySelector('#v280-header-links');
   },null,{timeout:60000});
   const desktop=await page.evaluate(()=>{
     const root=document.querySelector('#v280-editorial-home'),old=document.querySelector('#v29-home-layer>.v29-shell');
@@ -30,8 +30,8 @@ try{
   assert.ok(desktop.header&&desktop.heroVisible,'full-bleed cinematic hero must appear');
   assert.equal(desktop.tabs,4,'four interactive demo tabs');
   assert.equal(desktop.stories,2,'two immersive language/schools panels');
-  assert.equal(desktop.tools,6,'six complete feature descriptions');
-  assert.ok(desktop.sections>=6&&desktop.title?.includes('LEARN'),'new editorial narrative must replace old landing');
+  assert.equal(desktop.tools,9,'nine complete feature descriptions');
+  assert.ok(desktop.sections>=6&&desktop.title?.includes('Learn deeply.'),'new editorial narrative must replace old landing');
   await page.waitForSelector('#v55-workspace-cta .v55-entry',{state:'visible',timeout:8000});
   assert.equal(await page.locator('#v280-hero #v55-workspace-cta .v55-entry').count(),1,'Canonical Workspace CTA must be visible within new hero');
   await page.locator('#v280-tab-tutor').click();
@@ -44,9 +44,9 @@ try{
   await page.locator('#v280-header-links [data-v280-scroll="v280-tools"]').click();
   await page.waitForFunction(()=>scrollY>200,null,{timeout:10000});
   await page.locator('#v55-language').selectOption('nl');
-  await page.waitForFunction(()=>document.querySelector('#v280-headline')?.textContent?.includes('ZONDER'),null,{timeout:20000});
+  await page.waitForFunction(()=>document.querySelector('#v280-headline')?.textContent?.includes('Leer grondig.'),null,{timeout:20000});
   await page.locator('#v55-language').selectOption('en');
-  await page.waitForFunction(()=>document.querySelector('#v280-headline')?.textContent?.includes('WITHOUT'),null,{timeout:20000});
+  await page.waitForFunction(()=>document.querySelector('#v280-headline')?.textContent?.includes('Learn deeply.'),null,{timeout:20000});
   await page.setViewportSize({width:390,height:844});
   await page.evaluate(()=>scrollTo(0,0));
   const mobile=await page.evaluate(()=>{
@@ -56,7 +56,7 @@ try{
       overflow:document.documentElement.scrollWidth-innerWidth,heroWidth:hero.getBoundingClientRect().width,
       sections:main.querySelectorAll('.v280-panel').length,
       cardsFit:cards.every(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.left>=-2&&r.right<=innerWidth+2}),
-      motion:getComputedStyle(main.querySelector('.v280-tape-inner')).animationName,
+      motion:getComputedStyle(main.querySelector('.study-bars i')).animationName,
       mobileMenu:getComputedStyle(document.querySelector('#v280-header-links')).display
     };
   });

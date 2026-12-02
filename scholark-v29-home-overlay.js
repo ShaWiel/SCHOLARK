@@ -135,7 +135,7 @@
 
   function sync(){
     const show=currentHome();
-    if(show){build();layer.hidden=false;layer.style.left=sidebarWidth()+'px';$('#v26-hero')?.style.setProperty('display','none','important');$('#sv24-explainer')?.style.setProperty('display','none','important');$$('[id^="v25-ad-"]').forEach(e=>e.style.setProperty('display','none','important'));}
+    if(show){build();layer.hidden=false;layer.style.left='0px';$('#v26-hero')?.style.setProperty('display','none','important');$('#sv24-explainer')?.style.setProperty('display','none','important');$$('[id^="v25-ad-"]').forEach(e=>e.style.setProperty('display','none','important'));}
     else if(layer){layer.hidden=true;}
   }
 

@@ -107,7 +107,7 @@
     document.body.classList.remove('v51-workspace','v51-collapsed','v51-native','v51-studio','v51-pro','v51-schools','v51-study','v51-book','v41-studio-open');
     document.body.classList.add('v55-public-home');
     window.__SCHOLARK_V55_TOPBAR__?.sync?.();normalizeSelector(window.__SCHOLARK_V55_TOPBAR__?.ensureLanguageSelector?.()||$('#v55-language'));
-    const api=window.__SCHOLARK_V29_HOME__;api?.sync?.();const mode=activeMode();
+    const api=window.__SCHOLARK_V29_HOME__;api?.sync?.();if($('#v280-editorial-home'))return;const mode=activeMode();
     const stageTitle=$('#v29-stage-title'),stageDesc=$('#v29-stage-desc'),stageList=$('#v29-stage-list');if(!stageTitle?.textContent?.trim()||!stageDesc?.textContent?.trim()||!stageList?.children?.length)api?.setMode?.(mode);
     window.__SCHOLARK_HOME_CINEMATICS__?.repair?.();
     repairLocalization();
@@ -147,6 +147,7 @@
       masteryBars:bars.length,masteryAnimated:!home()||performanceSafe||bars.length===3&&bars.every(b=>getComputedStyle(b).animationName!=='none'),languageSwitchSettled:!document.documentElement.classList.contains('scholark-language-switching'),cinematicRunning:!home()||performanceSafe||window.__SCHOLARK_V30_DEMO__?.isRunning?.()===true,
       projectMounted:!projectRoute||!!$('#v51-fallback .v64-projects'),projectSidebar:!projectRoute||!!sidebar&&!document.body.classList.contains('v51-collapsed')&&getComputedStyle(sidebar).visibility!=='hidden',studioMounted:!studioRoute||(window.__SCHOLARK_FEATURE_FLAGS__?.studio===false?!!$('.v51-coming-soon'):!!$('#v41-studio-workspace:not([hidden])')),runtimeErrors:window.__SCHOLARK_RUNTIME__?.errors?.()||[]
     };
+    if(report.home&&$('#v280-editorial-home')){report.ok=report.runtimeErrors.length===0&&report.homeOwner&&report.topbarLanguage&&report.languageSwitchSettled&&$('#v280-editorial-home').length===1&&!!$('#v280-pricing-slot #v41-home-pricing');return report}
     report.ok=report.runtimeErrors.length===0&&report.workspaceLanguage&&report.languageIconClean&&report.projectMounted&&report.projectSidebar&&report.studioMounted&&report.homeOwner&&(!report.home||(report.activeMode===report.previewMode&&report.previewComplete&&report.stageReady&&report.stageModeMatched&&report.statusModeMatched&&report.promptReady&&report.promptMultiline&&report.topbarLanguage&&report.presentersRemoved&&report.futureSchoolLive&&report.futureStudyLive&&report.masteryBars===3&&report.masteryAnimated&&report.languageSwitchSettled&&report.cinematicRunning));
     try{sessionStorage.setItem('scholark_foundation_r194',JSON.stringify(report))}catch{}
     console[report.ok?'log':'warn']('[SCHOLAVERUM] Foundation R194 '+(report.ok?'PASS':'WARN'),report);if(!report.ok)schedule(60);return report;
