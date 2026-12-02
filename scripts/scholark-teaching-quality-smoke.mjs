@@ -339,3 +339,43 @@ assert.ok(recall.at(-1).content.includes('49'));
 assert.ok(recall.length<=30&&recall.reduce((n,x)=>n+x.content.length,0)<=96000);
 assert.ok(route.includes("p._approvedFounderAnswer=publicFact.result.answer"));
 console.log('SCHOLAVERUM RELEVANT RECALL AND FOUNDER CONTINUITY PASS');
+
+ // A long chat must retain the first relevant instruction even when 998 subsequent turns are unrelated.
+const longHistory=[{role:'user',content:'Remember the orbital presentation needs a purple background and no yellow text.'},{role:'assistant',content:'The orbital presentation constraints are retained.'},...Array.from({length:998},(_,i)=>({role:i%2?'assistant':'user',content:'Unrelated filler '+i}))];
+const memorySources=[route,readFileSync(new URL('../scholark-v107-general-ai.js',import.meta.url),'utf8'),readFileSync(new URL('../scholark-v62-learning-ai.js',import.meta.url),'utf8')];
+for(const source of memorySources){
+  const start=source.indexOf('function boundedLearningHistory('),end=source.indexOf('\n}',start)+2;
+  assert.ok(start>=0&&end>start);
+  const select=vm.runInNewContext(source.slice(start,end)+'\nboundedLearningHistory');
+  const result=select(longHistory,'Revise the orbital presentation');
+  assert.ok(result.some(x=>x.content.includes('purple background')));
+  assert.equal(result.at(-1).content,'Unrelated filler 997');
+  assert.ok(result.length<=30);
+  const large=select(longHistory.map(x=>({...x,content:x.content+' '+'x'.repeat(12000)})),'Revise the orbital presentation');
+  assert.ok(large.reduce((n,x)=>n+x.content.length,0)<=96000);
+  const rollover=select([...longHistory,{role:'user',content:'New request'}],'Revise the orbital presentation');
+  assert.ok(!rollover.some(x=>x.content.includes('purple background')));
+}
+const tutorStorageSource=readFileSync(new URL('../scholark-v120-experience-controls.js',import.meta.url),'utf8');
+for(const [source,startMarker,endMarker,readName,writeName,field] of [[memorySources[1],'const unsavedChats=new Map();','const activeId=','read','write','content'],[tutorStorageSource,'const unsavedTutorChats=new Map();','function tutorActive(','tutorChats','saveTutorChats','text']]){
+  const start=source.indexOf(startMarker),end=source.indexOf(endMarker,start);
+  assert.ok(start>=0&&end>start);
+  let fail=false,warnings=0;
+  const store=new Map(),localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>{if(fail)throw Error('quota');store.set(k,v)}};
+  const storage=vm.runInNewContext(source.slice(start,end)+'\n({read:'+readName+',write:'+writeName+'})',{localStorage,KEY:'arki',TUTOR_KEY:'tutor',ownedKey:(base,owner)=>base+':'+owner,profileKey:(base,owner)=>base+':'+owner,ownerId:()=>'account-a',accountOwner:()=>'account-a',alert:()=>warnings++});
+  const messages=Array.from({length:1001},(_,i)=>({role:'user',[field]:'message '+i}));
+  assert.equal(storage.write([{id:'chat-a',messages}],'account-a'),true);
+  assert.equal(storage.read('account-a')[0].messages.length,1000);
+  assert.equal(storage.read('account-a')[0].messages[0][field],'message 1');
+  assert.equal(storage.read('account-b').length,0);
+  const persisted=[...store.values()][0];
+  fail=true;
+  assert.equal(storage.write([{id:'chat-a',messages:[...messages,{role:'assistant',[field]:'unsaved answer'}]}],'account-a'),false);
+  assert.equal(storage.read('account-a')[0].messages.at(-1)[field],'unsaved answer');
+  assert.equal([...store.values()][0],persisted);
+  assert.equal(storage.read('account-b').length,0);
+  assert.equal(warnings,1);
+  fail=false;
+  assert.equal(storage.write(storage.read('account-a'),'account-a'),true);
+}
+console.log('SCHOLAVERUM 1000-MESSAGE LOCAL MEMORY AND BOUNDED RECALL PASS');
