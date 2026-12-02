@@ -418,6 +418,7 @@ function draw(card,now){
 function drawTheater(now){
  const root=$('#v280-demo'),preview=$('#v280-app-preview',root);
  const canvas=$('#v303-theater-world',root);if(!canvas||!preview)return;
+ if(root.dataset.v307Gpu==='1'){state.theater=preview.dataset.scene||'arki';root.dataset.v303World=state.theater;return}
  const key=preview.dataset.scene||'arki';
  const p=prepare(canvas,1100);if(!p)return;
  const tilt=[state.parallax[0]*.9,state.parallax[1]*.7];
