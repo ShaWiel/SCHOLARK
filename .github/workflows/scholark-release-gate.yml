@@ -42,6 +42,7 @@ jobs:
           node --check scripts/scholark-i18n-visual-smoke.mjs
           node --check scripts/scholark-language-nonblocking-smoke.mjs
           node --check scholark-v124-editorial-home.js
+          node --check scripts/scholaverum-r310-student-home-smoke.mjs
           node --check scholark-v128-cinematic-studio.js
           node --check scholark-v129-knowledge-planet.js
           node --check scholark-v130-cosmic-worlds.js
@@ -165,7 +166,7 @@ jobs:
         run: node scripts/scholaverum-r285-identity-smoke.mjs http://127.0.0.1:10000
       - name: Verify r286 level grid and saved-study management
         run: node scripts/scholaverum-r286-levels-study-delete-smoke.mjs http://127.0.0.1:10000
-      - name: Verify official branding and new cinematic orbital engine
+      - name: Verify official branding and student homepage
         run: node scripts/scholaverum-r290-brand-unification-smoke.mjs http://127.0.0.1:10000
       - name: Validate r283 premium Workspace and mobile layout
         run: node scripts/scholaverum-r283-workspace-visual-smoke.mjs http://127.0.0.1:10000

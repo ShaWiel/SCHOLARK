@@ -311,3 +311,5 @@ body.v280-home-rebuild #v280-pricing-slot::before{display:none!important}
 #v280-editorial-home #v41-home-pricing .v41-plan::after{display:none!important}
 @media(prefers-reduced-motion:reduce){#v280-editorial-home *,#v280-editorial-home *::before,#v280-editorial-home *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 body.v281-motion-paused #v280-editorial-home .study-motion *{animation-play-state:paused!important}
+
+#v280-editorial-home .study-active .v280-message.ai,#v280-editorial-home .study-active .v280-quiz-option.good,#v280-editorial-home .study-active .v280-word,#v280-editorial-home .study-active .study-words b{animation:studyAnswer 5s ease-in-out infinite} @media(prefers-reduced-motion:reduce){#v280-editorial-home .study-active *{animation:none!important}}

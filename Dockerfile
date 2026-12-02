@@ -25,19 +25,7 @@ COPY scholark-billing-route.mjs /app/scholark-billing-route.mjs
 COPY scholark-launch-route.mjs /app/scholark-launch-route.mjs
 COPY scholark-prepaint-head.html /tmp/scholark-prepaint-head.html
 COPY scholark-runtime-loader.js /tmp/scholark-runtime-loader.js
-COPY scholark-v123-cinematic-homepage.js /tmp/scholark-v123-cinematic-homepage.js
 COPY scholark-v124-editorial-home.js /tmp/scholark-v124-editorial-home.js
-COPY scholark-v128-cinematic-studio.js /tmp/scholark-v128-cinematic-studio.js
-COPY scholark-v128-cinematic-studio.css /tmp/scholark-v128-cinematic-studio.css
-COPY scholark-v129-knowledge-planet.js /tmp/scholark-v129-knowledge-planet.js
-COPY scholark-v129-knowledge-planet.css /tmp/scholark-v129-knowledge-planet.css
-COPY scholark-v130-cosmic-worlds.js /tmp/scholark-v130-cosmic-worlds.js
-COPY scholark-v130-cosmic-worlds.css /tmp/scholark-v130-cosmic-worlds.css
-COPY scholark-v132-cinematic-polish.css /tmp/scholark-v132-cinematic-polish.css
-COPY scholark-v133-cinematic-worlds.js /tmp/scholark-v133-cinematic-worlds.js
-COPY scholark-v133-cinematic-worlds.css /tmp/scholark-v133-cinematic-worlds.css
-COPY scholark-v134-immersive-3d.js /tmp/scholark-v134-immersive-3d.js
-COPY scholark-v134-immersive-3d.css /tmp/scholark-v134-immersive-3d.css
 COPY scholaverum-planet-crest-r300.webp.b64 /tmp/scholaverum-planet-crest-r300.webp.b64
 COPY scholark-v124-editorial-home.css /tmp/scholark-v124-editorial-home.css
 COPY scholark-v125-guided-tour.js /tmp/scholark-v125-guided-tour.js
@@ -78,8 +66,6 @@ COPY scholaverum-icon-512.png /tmp/scholaverum-icon-512.png
 # Active runtime only. Older workspace routers and the retired V97 coordinator are intentionally not loaded.
 COPY scholark-v29-home-overlay.js \
      scholark-v30-native-home-autodemo.js \
-     scholark-v32-mode-preview.js \
-     scholark-v33-preview-compat.js \
      scholark-v36-workspace-i18n.js \
      scholark-v41-home-pricing-dashboard.js \
      scholark-v42-route-guard.js \
@@ -133,7 +119,6 @@ COPY scholark-v29-home-overlay.js \
      scholark-v96-country-education.js \
      scholark-v98-brand-migration.js \
      scholark-v99-home-foundation.js \
-     scholark-v100-home-cinematics.js \
      scholark-v101-core-foundation.js \
      scholark-v102-language-quiz.js \
      scholark-v103-language-next-lesson.js \
@@ -162,7 +147,7 @@ RUN for f in /tmp/scholark-v*.js /tmp/scholark-runtime-loader.js; do node --chec
     && find /app -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.html' -o -name '*.json' \) -exec sed -i 's#14\.99#__SCHOLARK_PRO_PRICE__#g; s#9\.99#14.99#g; s#__SCHOLARK_PRO_PRICE__#19.99#g' {} + \
     && find /app -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.html' -o -name '*.json' \) -exec sed -i 's#For learners and students who create more often\.#Billed Monthly. Cancel anytime#g; s#For intensive use and maximum AI quality\.#Billed Monthly. Cancel anytime#g; s#7 days free, then $14.99/month\. Cancel anytime\.#Billed Monthly. Cancel anytime#g; s#7 days free, then $19.99/month\. Cancel anytime\.#Billed Monthly. Cancel anytime#g; s#Start Plus free trial#Choose Plus#g; s#Start Pro free trial#Choose Pro#g; s#Start 7-day Plus trial#Choose Plus#g; s#Start 7-day Pro trial#Choose Pro#g' {} + \
     && find /app -type f -name '*.html' -exec sh -c 'snippet=$(sed "s/[&~\\\\]/\\\\&/g" /tmp/scholark-prepaint-head.html); sed -i "s~</head>~$snippet</head>~" "$1"' sh {} \; \
-    && find /app -type f -name '*.html' -exec sh -c 'dir=$(dirname "$1"); for f in /tmp/scholark-v*.js; do cp "$f" "$dir/$(basename "$f")"; done; cp /tmp/scholark-runtime-loader.js "$dir/scholark-runtime-loader.js"; cp /tmp/scholark-v124-editorial-home.css "$dir/scholark-v124-editorial-home.css"; cp /tmp/scholark-v128-cinematic-studio.css "$dir/scholark-v128-cinematic-studio.css"; cp /tmp/scholark-v129-knowledge-planet.css "$dir/scholark-v129-knowledge-planet.css"; cp /tmp/scholark-v130-cosmic-worlds.css "$dir/scholark-v130-cosmic-worlds.css"; cp /tmp/scholark-v132-cinematic-polish.css "$dir/scholark-v132-cinematic-polish.css"; cp /tmp/scholark-v133-cinematic-worlds.css "$dir/scholark-v133-cinematic-worlds.css"; cp /tmp/scholark-v134-immersive-3d.css "$dir/scholark-v134-immersive-3d.css"; cp /app/scholaverum-planet-crest-r300.webp "$dir/scholaverum-planet-crest-r300.webp"; cp /tmp/scholark-v126-workspace-integrity.css "$dir/scholark-v126-workspace-integrity.css"; sed -i "s#</body>#<script defer src=\"scholark-runtime-loader.js?v=20261202-r310-student-home\"></script><script defer src=\"scholark-v101-core-foundation.js?v=20261031-r307-webgl-universe\"></script><script defer src=\"scholark-v104-school-filter-guard.js?v=20260918-school-filter-v4\"></script><script defer src=\"scholark-v105-school-vwo.js?v=20260918-school-vwo-v7\"></script></body>#" "$1"' sh {} \; \
+    && find /app -type f -name '*.html' -exec sh -c 'dir=$(dirname "$1"); for f in /tmp/scholark-v*.js; do cp "$f" "$dir/$(basename "$f")"; done; cp /tmp/scholark-runtime-loader.js "$dir/scholark-runtime-loader.js"; cp /tmp/scholark-v124-editorial-home.css "$dir/scholark-v124-editorial-home.css"; cp /app/scholaverum-planet-crest-r300.webp "$dir/scholaverum-planet-crest-r300.webp"; cp /tmp/scholark-v126-workspace-integrity.css "$dir/scholark-v126-workspace-integrity.css"; sed -i "s#</body>#<script defer src=\"scholark-runtime-loader.js?v=20261202-r310-student-home\"></script><script defer src=\"scholark-v101-core-foundation.js?v=20261031-r307-webgl-universe\"></script><script defer src=\"scholark-v104-school-filter-guard.js?v=20260918-school-filter-v4\"></script><script defer src=\"scholark-v105-school-vwo.js?v=20260918-school-vwo-v7\"></script></body>#" "$1"' sh {} \; \
     && find /app -type f -name 'scholark-v*.js' ! -name 'scholark-v98-brand-migration.js' -exec sed -i 's#\<SCHOLARK\>#SCHOLAVERUM#g' {} + \
     && rm -f /tmp/scholark.zip /tmp/scholark_v23_patch.gz.b64 /tmp/scholark_v23_education.gz.b64 /tmp/scholark_v23.patch /tmp/scholark-prepaint-head.html /tmp/scholark-runtime-loader.js /tmp/scholark-v*.js /tmp/scholaverum-logo.webp /tmp/scholaverum-icon-512.webp /tmp/scholaverum-icon-512.png /tmp/scholaverum-logo-compat.png /tmp/scholaverum-logo-r246.png /tmp/scholark-v124-editorial-home.css
 
@@ -179,7 +164,7 @@ RUN if [ -f package-lock.json ]; then npm ci --omit=dev --no-audit --no-fund; el
        sanitize-html@2.18.0
 
 ENV NODE_ENV=production
-ENV SCHOLARK_RELEASE=r307-webgl-universe
+ENV SCHOLARK_RELEASE=r310-student-home
 ENV SCHOLARK_TEST_MODE=0
 ENV SCHOLARK_FREE_AI_ONLY=1
 ENV SCHOLARK_AI_LIVE=1

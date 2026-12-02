@@ -107,7 +107,7 @@
     document.body.classList.remove('v51-workspace','v51-collapsed','v51-native','v51-studio','v51-pro','v51-schools','v51-study','v51-book','v41-studio-open');
     document.body.classList.add('v55-public-home');
     window.__SCHOLARK_V55_TOPBAR__?.sync?.();normalizeSelector(window.__SCHOLARK_V55_TOPBAR__?.ensureLanguageSelector?.()||$('#v55-language'));
-    const api=window.__SCHOLARK_V29_HOME__;api?.sync?.();if($('#v280-editorial-home')){window.__SCHOLAVERUM_R280_HOME__?.sync?.();return}const mode=activeMode();
+    const api=window.__SCHOLARK_V29_HOME__;api?.sync?.();if($('#v280-editorial-home'))return;const mode=activeMode();
     const stageTitle=$('#v29-stage-title'),stageDesc=$('#v29-stage-desc'),stageList=$('#v29-stage-list');if(!stageTitle?.textContent?.trim()||!stageDesc?.textContent?.trim()||!stageList?.children?.length)api?.setMode?.(mode);
     window.__SCHOLARK_HOME_CINEMATICS__?.repair?.();
     repairLocalization();
