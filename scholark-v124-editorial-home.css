@@ -1005,3 +1005,21 @@ body.v280-home-rebuild #v280-editorial-home #v280-hero{
  #v280-editorial-home .v280-tool,
  #v280-editorial-home .v306-journey{box-shadow:none}
 }
+
+/* Account dialogs are interactive foreground surfaces; keep the background static until they close. */
+body:has(#v72-modal.open, #v116-dialog.open) #v280-editorial-home,
+body:has(#v72-modal.open, #v116-dialog.open) #v280-editorial-home *,
+body:has(#v72-modal.open, #v116-dialog.open) #v280-editorial-home *::before,
+body:has(#v72-modal.open, #v116-dialog.open) #v280-editorial-home *::after {
+  animation-play-state:paused!important;
+}
+
+/* Foreground language hydration must not compete with decorative motion. */
+html.scholark-language-switching #v280-editorial-home,
+html.scholark-language-switching #v280-editorial-home *,
+html.scholark-language-switching #v280-editorial-home *::before,
+html.scholark-language-switching #v280-editorial-home *::after,
+html.scholark-home-language-adapting #v280-editorial-home,
+html.scholark-home-language-adapting #v280-editorial-home *,
+html.scholark-home-language-adapting #v280-editorial-home *::before,
+html.scholark-home-language-adapting #v280-editorial-home *::after{animation-play-state:paused!important}

@@ -1,3 +1,22 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+
+// Deterministic outage regression: exercise the actual directory fallback and catalog,
+// without depending on the current availability of a public geocoder.
+const schoolSource=readFileSync(new URL('../scholark-school-strict.mjs',import.meta.url),'utf8');
+const segment=(a,b)=>{const i=schoolSource.indexOf(a),j=schoolSource.indexOf(b,i+1);assert.ok(i>=0&&j>i,'Missing '+a);return schoolSource.slice(i,j)};
+const fallbackSource=segment('const VERSION=','\n')+'\n'+segment('const COUNTRY_CODES=','let officialCache=')+segment('const SRC_POLANEN=','const clean=')+segment('const clean=','const json=')+segment('function expectedCode(','function sameCode(')+segment('function matchesLevel(','function canonicalSchoolIdentity(')+segment('const SURINAME_TAXONOMY=','\n')+'\n'+segment('function curatedDirectoryFallback(','async function discover(');
+const directoryFallback=vm.runInNewContext(fallbackSource+'\ncuratedDirectoryFallback');
+const named=directoryFallback({},'Suriname','Nieuw Nickerie','mbo','NATIN Nickerie',80);
+assert.equal(named?.searchMode,'city-directory');
+assert.equal(named?.center?.lat,null);
+assert.equal(named?.center?.lon,null);
+assert.equal(named?.schools[0]?.name,'NATIN Nickerie');
+assert.equal(named?.schools.every(x=>x.levels.includes('mbo')),true);
+for(const [body,country,city,level,name] of [[{},'Suriname','Nieuw Nickerie','hbo','NATIN Nickerie'],[{},'Suriname','Paramaribo','mbo','NATIN Nickerie'],[{lat:5,lon:-55},'Suriname','Nieuw Nickerie','mbo','NATIN Nickerie'],[{includeNearbyCountries:true},'Suriname','Nieuw Nickerie','mbo','NATIN Nickerie'],[{countryCode:'GY'},'Suriname','Nieuw Nickerie','mbo','NATIN Nickerie'],[{},'Guyana','Nieuw Nickerie','mbo','NATIN Nickerie']])assert.equal(directoryFallback(body,country,city,level,name,80),null);
+console.log('SCHOLAVERUM VERIFIED SCHOOL DIRECTORY OUTAGE REGRESSION PASS');
+
 const base=(process.argv[2]||'http://127.0.0.1:10000').replace(/\/$/,'');
 const failures=[];
 const results=[];

@@ -4,6 +4,9 @@ const VERSION='r307-webgl-universe';
 const ROOT=()=>document.querySelector('#v280-editorial-home');
 const landingRoute=()=>window.__SCHOLARK_ROUTES__?.isLanding?.()??(/^(?:|home|start|pricing)$/i.test(String(location.hash||'').replace(/^#/,'').split(/[?&]/)[0].replace(/\/+$/,'')));
 const HOME=()=>landingRoute()&&!!document.body?.classList.contains('v280-home-rebuild')&&!!ROOT();
+// Account and privacy dialogs take priority over decorative rendering.
+const accountModalOpen=()=>!!(document.getElementById('v72-modal')?.classList.contains('open')||document.getElementById('v116-dialog')?.classList.contains('open'));
+const foregroundBusy=()=>accountModalOpen()||document.documentElement.classList.contains('scholark-prepaint')||document.documentElement.classList.contains('scholark-language-switching')||document.documentElement.classList.contains('scholark-home-language-adapting');
 const REDUCED=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const vertex='#version 300 es\nin vec2 position;out vec2 uv;void main(){uv=position;gl_Position=vec4(position,0.,1.);}';
 const fragment=(function(){/*
@@ -430,7 +433,7 @@ function init(node,key){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){console.warn('[SCHOLAVERUM] WebGL linking fallback:',gl.getProgramInfoLog(program));gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();return null}
  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
  gl.useProgram(program);const pos=gl.getAttribLocation(program,'position');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
- const obj={node,gl,program,buffer,key,visible:false,ready:false,lastSize:'',lastFrame:0,uniforms:{}};
+ const obj={node,host:node.parentElement,gl,program,buffer,key,visible:false,ready:false,lastSize:'',lastFrame:0,uniforms:{}};
  ['resolution','pointer','time','scene','introProgress','quality'].forEach(k=>{obj.uniforms[k]=gl.getUniformLocation(program,k)});
  return obj;
 }
@@ -459,32 +462,55 @@ function draw(obj,stamp,force){
  if(!obj.ready){obj.ready=true;host.classList.add('v307-has-gpu');host.dataset.v307Gpu='1';if(obj.key==='cosmos'){host.dataset.v308Planet='celestial-homeworld';host.dataset.v309Hero='photoreal-eclipse';}}
  obj.lastSize=w+'x'+h+'-'+scene;obj.lastFrame=stamp;
 }
+let releaseTimer=0;
+function suspend(){
+ if(raf)cancelAnimationFrame(raf);raf=0;
+ if(!mountedRoot?.isConnected){clear();return}
+ // Retain the already compiled GPU programs briefly during rapid route round trips.
+ // No frames run outside Home; longer visits release GPU memory.
+ if(!releaseTimer)releaseTimer=setTimeout(()=>{releaseTimer=0;if(!HOME())clear()},2200);
+}
+function releaseStage(obj){
+ const host=obj.host||obj.node.parentElement;
+ // Unregister before disposing so delayed loss/restoration events cannot revive a retired scene.
+ stages.delete(obj.node);
+ if(host){watcher?.unobserve(host);host.classList.remove('v307-has-gpu');delete host.dataset.v307Gpu;delete host.dataset.v308Planet;delete host.dataset.v309Hero;}
+ try{obj.gl?.deleteBuffer(obj.buffer);obj.gl?.deleteProgram(obj.program);obj.gl?.getExtension('WEBGL_lose_context')?.loseContext()}catch{}
+ obj.node.remove();
+}
 function clear(){
+ clearTimeout(releaseTimer);releaseTimer=0;
  if(raf)cancelAnimationFrame(raf);raf=0;
  watcher?.disconnect();watcher=null;
- for(const obj of stages.values()){
-  obj.node.parentElement?.classList.remove('v307-has-gpu');
-  if(obj.node.parentElement)delete obj.node.parentElement.dataset.v307Gpu;
-  try{obj.gl?.deleteBuffer(obj.buffer);obj.gl?.deleteProgram(obj.program);obj.gl?.getExtension('WEBGL_lose_context')?.loseContext()}catch{}
-  obj.node.remove();
- }
- stages.clear();mountedRoot=null;
+ for(const obj of [...stages.values()])releaseStage(obj);
+ mountedRoot=null;lastRafStamp=0;framePressure=16;drawPressure=0;
 }
-let sceneCursor=0;
+let sceneCursor=0,lastRafStamp=0,framePressure=16,drawPressure=0;
+// Frame delivery and submission cost guide cadence; never block on a GPU readback.
+function frameInterval(small,rafGap,drawCost,visibleCount){
+ const base=small?68:33;
+ const cost=Math.max(base,rafGap*1.8,drawCost*3);
+ return Math.round(Math.min(150,Math.max(base,cost,visibleCount>2?58:0)));
+}
 function tick(now) {
  raf=0;if(!HOME()||!mountedRoot?.isConnected||document.hidden)return;
- const interval=innerWidth<760?115:58;
+ if(foregroundBusy()){lastRafStamp=0;raf=requestAnimationFrame(tick);return}
+ if(lastRafStamp&&now-lastRafStamp<500)framePressure=framePressure*.86+(now-lastRafStamp)*.14;
+ lastRafStamp=now;
+ const visible=[...stages.values()].filter(o=>o.visible&&!o.failed&&o.node.isConnected);
+ const interval=frameInterval(innerWidth<760,framePressure,drawPressure,visible.length);
  if(now-previous<interval&&!REDUCED()){raf=requestAnimationFrame(tick);return}
  previous=now;
- const visible=[...stages.values()].filter(o=>o.visible&&!o.failed);
  if(!visible.length)return;
  // Bound the GPU work to one scene per tick, including deferred shader compilation.
  // Avoid compiling a batch of contexts inside an IntersectionObserver callback.
  const needs=REDUCED()?visible.filter(o=>!o.ready||!o.lastSize):visible;
  if(!needs.length)return;
  const slot=needs[sceneCursor++%needs.length];
+ const startedDraw=performance.now();
  try{const obj=prime(slot);if(obj){draw(obj,now,false);if(REDUCED()&&!obj.ready){obj.failed=true;obj.visible=false}}}
- catch(e){console.warn('[SCHOLAVERUM] GPU scene using fallback',e);slot.failed=true;slot.visible=false;slot.node.parentElement?.classList.remove('v307-has-gpu')}
+ catch(e){console.warn('[SCHOLAVERUM] GPU scene using fallback',e);const failed=stages.get(slot.node)||slot;failed.failed=true;failed.visible=false;failed.ready=false;const host=slot.node.parentElement;if(host){host.classList.remove('v307-has-gpu');delete host.dataset.v307Gpu;delete host.dataset.v308Planet;delete host.dataset.v309Hero}}
+ finally{drawPressure=drawPressure*.8+Math.min(150,performance.now()-startedDraw)*.2}
  if(!REDUCED()||[...stages.values()].some(o=>o.visible&&!o.failed&&(!o.ready||!o.lastSize)))raf=requestAnimationFrame(tick);
 }
 function wake(){if(!HOME()||document.hidden)return;if(!raf)raf=requestAnimationFrame(tick)}
@@ -500,16 +526,20 @@ function prime(slot){
  return active;
 }
 function attach(host,key,role){
- if(!host||host.querySelector(':scope > canvas.v307-gpu'))return;
+ if(!host)return;
+ const existing=host.querySelector(':scope > canvas.v307-gpu');
+ if(existing&&stages.has(existing))return;
+ if(existing){existing.remove();host.classList.remove('v307-has-gpu');delete host.dataset.v307Gpu;delete host.dataset.v308Planet;delete host.dataset.v309Hero;}
  const node=document.createElement('canvas');node.className='v307-gpu '+role;node.setAttribute('aria-hidden','true');node.dataset.scene=key;
  host.prepend(node);
- const slot={node,key,gl:null,visible:false,ready:false,lastSize:''};stages.set(node,slot);
+ const slot={node,host,key,gl:null,visible:false,ready:false,lastSize:''};stages.set(node,slot);
  node.addEventListener('webglcontextlost',e=>{
   e.preventDefault();const current=stages.get(node);
-  if(current){current.visible=false;current.ready=false;current.failed=true}
-  host.classList.remove('v307-has-gpu');delete host.dataset.v307Gpu;
+  if(!current)return;
+  current.visible=false;current.ready=false;current.failed=true;
+  host.classList.remove('v307-has-gpu');delete host.dataset.v307Gpu;delete host.dataset.v308Planet;delete host.dataset.v309Hero;
  },{passive:false});
- node.addEventListener('webglcontextrestored',()=>{stages.delete(node);node.remove();attach(host,key,role);wake()});
+ node.addEventListener('webglcontextrestored',()=>{if(!stages.has(node)||!node.isConnected||!host.isConnected)return;watcher?.unobserve(host);stages.delete(node);node.remove();attach(host,key,role);wake()});
  if(watcher)watcher.observe(host);
  else{slot.visible=true;wake()}
 }
@@ -535,20 +565,30 @@ function decorateTools(root){
 function updateToolLabels(root){
  let dutch=(document.documentElement.lang||'').toLowerCase().startsWith('nl');
  try{dutch=(localStorage.getItem('scholark_ui_language')||document.documentElement.lang||'').toLowerCase().startsWith('nl')}catch{}
- root.querySelectorAll('.v307-tool-open-copy').forEach(el=>{el.textContent=dutch?'Open deze functie':'Explore this feature'});
+ const label=dutch?'Open deze functie':'Explore this feature';root.querySelectorAll('.v307-tool-open-copy').forEach(el=>{if(el.textContent!==label)el.textContent=label});
 }
 function mount(){
- const root=ROOT();if(!HOME()||!root){if(mountedRoot)clear();return}
- if(mountedRoot===root&&stages.size){
-  const hosts=[root.querySelector('#v280-hero'),...root.querySelectorAll('.v298-feature-graphic'),root.querySelector('#v280-demo'),...root.querySelectorAll('.v280-panel-graphic')];
-  if(hosts.length===8 && hosts.every(host=>!!host?.querySelector(':scope > canvas.v307-gpu')) &&
-   [...stages.values()].every(o=>o.node.isConnected)){updateToolLabels(root);return}
-  // Language-switch and route integrations replace some sections in place.
-  // Recreate disconnected WebGL canvases instead of leaving stale contexts alive.
+ const root=ROOT();if(!HOME()||!root){if(mountedRoot)suspend();return}
+ clearTimeout(releaseTimer);releaseTimer=0;
+ if(mountedRoot!==root){
+  clear();mountedRoot=root;root.classList.add('v307-universe');
  }
- clear();mountedRoot=root;root.classList.add('v307-universe');
+ // Reconcile individual hosts: replacing one localized section must never
+ // destroy the hero shader or every other still-connected GPU program.
+ const gallery=[...root.querySelectorAll('.v298-feature-graphic')].slice(0,4);
+ const duo=[...root.querySelectorAll('.v280-panel-graphic')].slice(0,2);
+ const desired=[
+  [root.querySelector('#v280-hero'),'cosmos','v307-cosmic-background'],
+  ...gallery.map((el,i)=>[el,['arki','tutor','language','focus'][i],'v307-feature-world']),
+  [root.querySelector('#v280-demo'),'theater','v307-theater-world'],
+  ...duo.map((el,i)=>[el,['language','schools'][i],'v307-duo-world'])
+ ].filter(([host])=>!!host);
+ const hosts=new Map(desired.map(([host,key])=>[host,key]));
+ for(const obj of [...stages.values()]){
+  if(!obj.node.isConnected||hosts.get(obj.node.parentElement)!==obj.key)releaseStage(obj);
+ }
  decorateTools(root);
- if('IntersectionObserver'in window){
+ if(!watcher&&'IntersectionObserver'in window){
   watcher=new IntersectionObserver(entries=>{for(const e of entries){
    for(const slot of stages.values())if(slot.node.parentElement===e.target){
     slot.visible=e.isIntersecting;
@@ -556,12 +596,7 @@ function mount(){
    }
   }wake();},{rootMargin:'80px 0px',threshold:0});
  }
- attach(root.querySelector('#v280-hero'),'cosmos','v307-cosmic-background');
- [...root.querySelectorAll('.v298-feature-graphic')].slice(0,4).forEach((el,i)=>attach(el,['arki','tutor','language','focus'][i],'v307-feature-world'));
- attach(root.querySelector('#v280-demo'),'theater','v307-theater-world');
- const duo=root.querySelectorAll('.v280-panel-graphic');
- if(duo[0])attach(duo[0],'language','v307-duo-world');
- if(duo[1])attach(duo[1],'schools','v307-duo-world');
+ for(const [host,key,role] of desired)attach(host,key,role);
  const hero=root.querySelector('#v280-hero');
  if(hero&&hero.dataset.v307Pointer!=='1'){
   hero.dataset.v307Pointer='1';
@@ -574,15 +609,17 @@ if(!document.querySelector('#scholaverum-r307-3d-style')){
  const link=document.createElement('link');link.id='scholaverum-r307-3d-style';link.rel='stylesheet';
  link.href='scholark-v134-immersive-3d.css?v=20261108-r309';document.head.appendChild(link);
 }
-for(const name of ['scholaverum:editorial-home-mounted','scholark-runtime-ready','scholark-return-home','scholark-language-applied','scholark-language-change','pageshow']){
- window.addEventListener(name,()=>{setTimeout(mount,85);setTimeout(()=>{const root=ROOT();if(root)updateToolLabels(root)},130)});
+let mountTimer=0;
+function queueMount(delay=85){if(mountTimer)return;mountTimer=setTimeout(()=>{mountTimer=0;mount()},delay)}
+for(const name of ['scholaverum:prepaint-ready','scholaverum:editorial-home-mounted','scholark-runtime-ready','scholark-return-home','scholark-language-ready','scholark-language-applied','scholark-language-change','pageshow']){
+ window.addEventListener(name,()=>queueMount());
 }
-window.addEventListener('hashchange',()=>{if(!HOME())clear();setTimeout(mount,110)});
-window.addEventListener('pagehide',()=>{if(raf)cancelAnimationFrame(raf);raf=0});
+window.addEventListener('hashchange',()=>{if(!HOME())suspend();queueMount(110)});
+window.addEventListener('pagehide',()=>{clear()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
 window.addEventListener('resize',()=>{for(const o of stages.values())o.lastSize='';wake()},{passive:true});
 window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change',()=>{for(const o of stages.values())o.lastSize='';wake()});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(mount,160),{once:true});
 else setTimeout(mount,150);
-window.__SCHOLAVERUM_R307_3D__={version:VERSION,mount,state:()=>({scenes:stages.size,gpu:[...stages.values()].filter(o=>o.ready).length,active:[...stages.values()].filter(o=>o.visible).length,reduced:REDUCED(),planet:document.querySelector('#v280-hero')?.dataset.v308Planet||'fallback',heroVersion:document.querySelector('#v280-hero')?.dataset.v309Hero||'fallback',eclipse:window.__SCHOLAVERUM_R299_PLANET__?.state?.().phase||'unknown'})};
+window.__SCHOLAVERUM_R307_3D__={version:VERSION,mount,state:()=>({scenes:stages.size,gpu:[...stages.values()].filter(o=>o.ready).length,active:[...stages.values()].filter(o=>o.visible).length,reduced:REDUCED(),targetFrameInterval:frameInterval(innerWidth<760,framePressure,drawPressure,[...stages.values()].filter(o=>o.visible&&!o.failed).length),planet:document.querySelector('#v280-hero')?.dataset.v308Planet||'fallback',heroVersion:document.querySelector('#v280-hero')?.dataset.v309Hero||'fallback',eclipse:window.__SCHOLAVERUM_R299_PLANET__?.state?.().phase||'unknown'})};
 })();

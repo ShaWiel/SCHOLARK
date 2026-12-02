@@ -36,6 +36,8 @@ try{
  await page.locator('[data-v280-tab="tutor"]').click();
  await page.waitForFunction(()=>document.querySelector('#v303-theater-world')?.width>300&&
  document.querySelector('#v280-demo')?.dataset.v303World==='tutor',null,{timeout:15000});
+ const fallback=await page.evaluate(()=>{const c=document.querySelector('#v303-theater-world');return {width:c.width,height:c.height,signature:c.dataset.v303Fallback}});
+ assert.equal(fallback.signature,'tutor:'+fallback.width+'x'+fallback.height,'GPU-first theater still has a prepared 2D fallback');
  await page.locator('[data-v280-tab="language"]').click();
  await page.waitForFunction(()=>document.querySelector('#v280-demo')?.dataset.v303World==='language',null,{timeout:15000});
  const previous=await page.evaluate(()=>window.__SCHOLAVERUM_R303_WORLDS__.state().frames);
