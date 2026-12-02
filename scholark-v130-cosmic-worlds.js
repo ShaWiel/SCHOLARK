@@ -3,7 +3,11 @@
 if(window.__SCHOLAVERUM_R300_COSMOS__)return;
 const VERSION='r300-cosmic-cinematics';
 const REDUCE=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-const HOME=()=>document.body?.classList.contains('v280-home-rebuild')&&document.querySelector('#v280-editorial-home');
+const landingRoute=()=>/^(?:|home|start|pricing)$/i.test(String(location.hash||'').replace(/^#/,'').split(/[?&]/)[0].replace(/\/+$/,''));
+const HOME=()=>landingRoute()&&document.body?.classList.contains('v280-home-rebuild')&&document.querySelector('#v280-editorial-home');
+// Account and privacy dialogs take priority over decorative rendering.
+const accountModalOpen=()=>!!(document.getElementById('v72-modal')?.classList.contains('open')||document.getElementById('v116-dialog')?.classList.contains('open'));
+const foregroundBusy=()=>accountModalOpen()||document.documentElement.classList.contains('scholark-prepaint')||document.documentElement.classList.contains('scholark-language-switching')||document.documentElement.classList.contains('scholark-home-language-adapting');
 const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sceneList=['vision','workspace','arki','tutor','language','focus','schools','final'];
 const worlds=[
@@ -247,6 +251,7 @@ function resizeCanvas(c,limit=2600){
 }
 function heroFrame(now){
  raf=0;if(!visible||document.hidden||!HOME()||!heroCanvas?.isConnected)return;
+ if(foregroundBusy()){raf=requestAnimationFrame(heroFrame);return}
  if(now-last<42&&!REDUCE()){raf=requestAnimationFrame(heroFrame);return}
  last=now;const target=resizeCanvas(heroCanvas,2400);
  if(target){const [ctx,w,h]=target,still=REDUCE(),key=heroCanvas.width+'x'+heroCanvas.height;
@@ -296,7 +301,7 @@ window.addEventListener('pagehide',()=>setVisible(false));
 window.addEventListener('pageshow',()=>setTimeout(mountHero,65));
 window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change',()=>{reducedPainted=false;if(REDUCE()){if(raf)cancelAnimationFrame(raf);raf=0;setVisible(true)}else setVisible(true)});
 window.addEventListener('resize',()=>{if(REDUCE()&&HOME()){reducedPainted=false;setVisible(true)}},{passive:true});
-['scholaverum:editorial-home-mounted','scholark-return-home','scholark-runtime-ready'].forEach(evt=>window.addEventListener(evt,()=>setTimeout(mountHero,90)));
+['scholaverum:prepaint-ready','scholaverum:editorial-home-mounted','scholark-return-home','scholark-runtime-ready'].forEach(evt=>window.addEventListener(evt,()=>setTimeout(mountHero,90)));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(mountHero,100),{once:true});
 else setTimeout(mountHero,100);
 if(!document.getElementById('scholaverum-r300-style')){

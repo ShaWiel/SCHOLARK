@@ -292,12 +292,14 @@
       const live=await response.json().catch(()=>({}));if(epoch!==searchEpoch)return;
       if(!response.ok||!live?.ok)throw new Error(live?.error||'SCHOLARK school discovery route failed');
       const resolvedCountry=String(live.resolvedCountry||country).trim(),resolvedCode=String(live.center?.countryCode||'').toUpperCase();if(resolvedCountry||resolvedCode)syncCountryContext(resolvedCountry,'schools-search',resolvedCode);
-      const pos={lat:Number(live.center?.lat),lon:Number(live.center?.lon)},countryWide=!!live.countryWide;
-      const db=await dbSchools(country,countryWide?'':city,level,study,pos).catch(()=>[]);if(epoch!==searchEpoch)return;
+      const directoryOnly=live.searchMode==='city-directory',pos={lat:Number(live.center?.lat),lon:Number(live.center?.lon)},countryWide=!!live.countryWide;
+      const db=directoryOnly?[]:await dbSchools(country,countryWide?'':city,level,study,pos).catch(()=>[]);if(epoch!==searchEpoch)return;
       const items=merge(db,Array.isArray(live.schools)?live.schools:[]).filter(x=>x.level!=='early'&&nameMatch(x,nameQuery));
       const effectiveRadius=countryWide?250:Math.min(250,Number(live.radius)||radius);render(items,{country,city,nameQuery,level,study,radius:effectiveRadius,includeNearbyCountries,type,verifiedOnly,sort,countryWide,national:!!live.national});
       const sourceCount=(live.sourceStatus||[]).filter(x=>x.ok).reduce((n,x)=>n+(Number(x.count)||0),0);
-      loc.textContent=countryWide
+      loc.textContent=directoryOnly
+        ? 'Verified school directory results for '+city+' · '+items.length+' matching institutions. Map distances are temporarily unavailable.'
+        : countryWide
         ? 'Country-wide '+(live.resolvedCountry||country)+' search complete · '+items.length+' named education institutions'+(nameQuery?' matching “'+nameQuery+'”':'')+' · provider: '+(live.provider||'public school sources')+(sourceCount?' · '+sourceCount+' source records scanned':'')
         : 'School search complete around '+(live.center?.display||city||country)+' · '+items.length+' named education institutions'+(nameQuery?' matching “'+nameQuery+'”':'')+' · within '+effectiveRadius+' km.'+(live.autoRadius&&live.expandedRadius?' SCHOLARK expanded the nearby search automatically.':'')+(includeNearbyCountries?' Nearby-country results were allowed.':' Same-country boundary protection stayed on.');
       if(live.degraded)loc.textContent+=' · resilient fallback providers were used.';if(db.length)loc.textContent+=' · '+db.length+' curated SCHOLARK database matches merged.';

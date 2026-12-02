@@ -3,7 +3,11 @@
 if (window.__SCHOLAVERUM_R299_PLANET__) return;
 const VERSION='r299-knowledge-planet-eclipse';
 const $=(s,r=document)=>r.querySelector(s);
-const home=()=>!!document.body?.classList.contains('v280-home-rebuild')&&!!$('#v280-editorial-home');
+const landingRoute=()=>/^(?:|home|start|pricing)$/i.test(String(location.hash||'').replace(/^#/,'').split(/[?&]/)[0].replace(/\/+$/,''));
+const home=()=>landingRoute()&&!!document.body?.classList.contains('v280-home-rebuild')&&!!$('#v280-editorial-home');
+// Account and privacy dialogs take priority over decorative rendering.
+const accountModalOpen=()=>!!(document.getElementById('v72-modal')?.classList.contains('open')||document.getElementById('v116-dialog')?.classList.contains('open'));
+const foregroundBusy=()=>accountModalOpen()||document.documentElement.classList.contains('scholark-prepaint')||document.documentElement.classList.contains('scholark-language-switching')||document.documentElement.classList.contains('scholark-home-language-adapting');
 const reduced=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const mobile=()=>innerWidth<700;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -26,7 +30,7 @@ const rings=[
 ];
 let stage=null,canvas=null,ctx=null,frontCanvas=null,frontCtx=null,observer=null,resizeObserver=null,raf=0,prevFrame=0;
 let inView=false,mouse=[0,0],started=0,progress=0,introMs=12000,quality=1,seq=0,elapsedPause=0;
-let renderedFrames=0,dimension=[0,0],lastPhase='',lastWidth=0,lastHeight=0;
+let renderedFrames=0,dimension=[0,0],lastPhase='',lastWidth=0,lastHeight=0,fallbackStillReady=false;
 function circle(c,x,y,r){c.beginPath();c.arc(x,y,r,0,TAU)}
 function glow(c,x,y,r,color,alpha){
  const g=c.createRadialGradient(x,y,1,x,y,Math.max(2,r));
@@ -195,6 +199,19 @@ function size(){
  }
  quality=mobile()?.78:1;dimension=[width,height];
 }
+function updatePhase(t){
+ if(!stage)return;
+ const reveal=reduced()?1:smooth((t-1.85)/2.2);
+ const alpha=String(reveal*smooth((t-3.1)/1.6)*.98);
+ if(stage.style.getPropertyValue('--v299-logo-alpha')!==alpha)stage.style.setProperty('--v299-logo-alpha',alpha);
+ const phase=phaseFor(t),intro=String(t<12&&!reduced());
+ if(stage.dataset.phase!==phase)stage.dataset.phase=phase;
+ lastPhase=phase;
+ if(stage.dataset.intro!==intro)stage.dataset.intro=intro;
+ const skip=$('.v299-skip',stage),hidden=t>=12||reduced();
+ if(skip&&skip.hidden!==hidden)skip.hidden=hidden;
+}
+function gpuOwnsPlanet(){return stage?.closest('#v280-hero')?.dataset.v307Gpu==='1'}
 function paint(seconds){
  if(!ctx)return;
  const [w,h]=dimension;ctx.clearRect(0,0,w,h);
@@ -226,24 +243,24 @@ function paint(seconds){
   const glint=Math.sin(smooth((t-2.2)/3.2)*Math.PI)*.47;
   glow(ctx,center.x-radius*.66,center.y-radius*.73,radius*.38,'#efebff',glint);
  }
- if(stage){
-  stage.style.setProperty('--v299-logo-alpha',String(reveal*smooth((t-3.1)/1.6)*.98));
-  stage.dataset.phase=phaseFor(t);lastPhase=stage.dataset.phase;
-  stage.dataset.intro=String(t<12&&!reduced());
-  const skip=$('.v299-skip',stage);
-  if(skip)skip.hidden=t>=12||reduced();
- }
+ updatePhase(t);
 }
 function loop(now){
  raf=0;
  if(!inView||!home()||document.hidden||!stage?.isConnected)return;
+ if(foregroundBusy()){raf=requestAnimationFrame(loop);return}
  if(now-prevFrame<32&&!reduced()){raf=requestAnimationFrame(loop);return}
  prevFrame=now;
- size();
  progress=reduced()?16:Math.min(16,((now-started)/1000)*(12000/introMs));
  if(progress>=12&&!elapsedPause){elapsedPause=1;try{sessionStorage.setItem('scholaverum_eclipse_seen','yes')}catch{}}
- paint(progress>=12?(12+(now-started-introMs)/1000):progress);
- renderedFrames++;
+ const t=progress>=12?(12+(now-started-introMs)/1000):progress;
+ // The 2D canvases are hidden once WebGL owns the planet. Preserve its shared timeline and logo, not redundant drawing.
+ if(gpuOwnsPlanet()){
+  // Keep a complete still backup ready after the reveal, including on Skip.
+  // A single fallback frame avoids blank or partly revealed moons on GPU loss.
+  if(t>=12&&!fallbackStillReady){size();paint(16);renderedFrames++;fallbackStillReady=true}
+  updatePhase(t);
+ }else{size();paint(t);renderedFrames++;fallbackStillReady=t>=12}
  if(!reduced())raf=requestAnimationFrame(loop);
 }
 function playback(on){
@@ -275,7 +292,7 @@ function mount(){
   let seen=false;try{seen=sessionStorage.getItem('scholaverum_eclipse_seen')==='yes'}catch{}
   introMs=seen?3000:(mobile()?8000:12000);
   started=performance.now()-(seen?9000:0)*(introMs/12000);
-  elapsedPause=0;progress=0;renderedFrames=0;prevFrame=0;
+  elapsedPause=0;progress=0;renderedFrames=0;prevFrame=0;fallbackStillReady=false;
   size();
   observer?.disconnect();observer=null;
   if('IntersectionObserver' in window){
@@ -283,7 +300,7 @@ function mount(){
    observer.observe(host);
   }
   resizeObserver?.disconnect();resizeObserver=null;
-  if('ResizeObserver' in window){resizeObserver=new ResizeObserver(()=>{size();if(reduced())paint(16)});resizeObserver.observe(canvas)}
+  if('ResizeObserver' in window){resizeObserver=new ResizeObserver(()=>{size();fallbackStillReady=false;if(reduced())paint(16)});resizeObserver.observe(canvas)}
  }
  const bounds=host.getBoundingClientRect();
  if(reduced()){playback(false);size();paint(16)}
@@ -296,10 +313,10 @@ document.addEventListener('visibilitychange',()=>playback(!document.hidden));
 window.addEventListener('hashchange',()=>{if(!home())playback(false);setTimeout(mount,65)});
 window.addEventListener('pagehide',()=>playback(false));
 window.addEventListener('pageshow',()=>setTimeout(mount,60));
-window.addEventListener('resize',()=>{if(stage?.isConnected){size();if(reduced())paint(16)}},{passive:true});
+window.addEventListener('resize',()=>{if(stage?.isConnected){size();fallbackStillReady=false;if(reduced())paint(16)}},{passive:true});
 const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 motion?.addEventListener?.('change',()=>{if(!stage?.isConnected)return;if(reduced()){playback(false);size();paint(16)}else{started=performance.now()-12000;playback(true)}});
-['scholaverum:editorial-home-mounted','scholark:topbar-ready','scholark-runtime-ready','scholark-return-home'].forEach(e=>window.addEventListener(e,()=>setTimeout(mount,55)));
+['scholaverum:prepaint-ready','scholaverum:editorial-home-mounted','scholark:topbar-ready','scholark-runtime-ready','scholark-return-home'].forEach(e=>window.addEventListener(e,()=>setTimeout(mount,55)));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(mount,70),{once:true});else setTimeout(mount,70);
 window.__SCHOLAVERUM_R299_PLANET__={
  version:VERSION,mount,skip:skipIntro,

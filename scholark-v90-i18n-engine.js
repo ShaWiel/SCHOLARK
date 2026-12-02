@@ -1058,8 +1058,10 @@
     $('#v90-switch-copy').textContent='Switching to '+nativeName(target)+'…';
     document.documentElement.classList.add('scholark-language-switching');
     if(home)document.documentElement.classList.add('scholark-home-language-adapting');
+    let transitionReleased=false;
     const release=degraded=>{
-      if(epoch!==translationEpoch)return;
+      if(epoch!==translationEpoch||transitionReleased)return;
+      transitionReleased=true;
       try{
         document.documentElement.dataset.scholarkI18nReady=target;
         document.documentElement.classList.remove('scholark-home-language-adapting','scholark-language-switching');

@@ -22,8 +22,15 @@
     }catch{return 'guest'}
   }
   const ownedKey=(base,owner=ownerId())=>base+':account:'+owner;
-  const read=(owner=ownerId())=>{try{const x=JSON.parse(localStorage.getItem(ownedKey(KEY,owner))||'[]');return Array.isArray(x)?x:[]}catch{return[]}};
-  const write=(a,owner=ownerId())=>{try{localStorage.setItem(ownedKey(KEY,owner),JSON.stringify((a||[]).slice(0,24).map(x=>({...x,messages:(x.messages||[]).slice(-60)}))))}catch{}};
+  // Keep the persisted snapshot intact if browser storage is full. Unsaved changes
+  // remain in this account's session cache and are explicitly reported to the user.
+  const unsavedChats=new Map();
+  const read=(owner=ownerId())=>{if(unsavedChats.has(owner))return JSON.parse(unsavedChats.get(owner));try{const x=JSON.parse(localStorage.getItem(ownedKey(KEY,owner))||'[]');return Array.isArray(x)?x:[]}catch{return[]}};
+  const write=(a,owner=ownerId())=>{
+    const snapshot=JSON.stringify((a||[]).slice(0,24).map(x=>({...x,messages:(x.messages||[]).slice(-1000)})));
+    try{localStorage.setItem(ownedKey(KEY,owner),snapshot);unsavedChats.delete(owner);return true}
+    catch{const first=!unsavedChats.has(owner);unsavedChats.set(owner,snapshot);if(first&&owner===ownerId())alert('ARKI chat storage is full or unavailable. New messages are available in this tab but may be lost on reload. Free browser storage before leaving.');return false}
+  };
   const activeId=(owner=ownerId())=>localStorage.getItem(ownedKey(ACTIVE,owner))||'';
   function draftMap(owner=ownerId()){try{const x=JSON.parse(sessionStorage.getItem(ownedKey(DRAFT_KEY,owner))||'{}');return x&&typeof x==='object'?x:{}}catch{return{}}}
   function readDraft(id,owner=ownerId()){const x=draftMap(owner);return String(x?.[id]||'')}
@@ -32,7 +39,7 @@
   const setActive=(id,owner=ownerId())=>{if(id)localStorage.setItem(ownedKey(ACTIVE,owner),id);else localStorage.removeItem(ownedKey(ACTIVE,owner))};
   function createChat(owner=ownerId()){const row={id:'ai-'+uid(),title:'New chat',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),messages:[]},a=read(owner);a.unshift(row);write(a,owner);setActive(row.id,owner);return row}
   function getCurrent(owner=ownerId()){const a=read(owner),id=activeId(owner);return a.find(x=>x.id===id)||a[0]||createChat(owner)}
-  function update(id,fn,owner=ownerId()){const a=read(owner),x=a.find(z=>z.id===id);if(!x)return null;fn(x);x.updatedAt=new Date().toISOString();a.sort((p,q)=>String(q.updatedAt).localeCompare(String(p.updatedAt)));write(a,owner);return x}
+  function update(id,fn,owner=ownerId()){const a=read(owner),x=a.find(z=>z.id===id);if(!x)return null;fn(x);x.messages=(x.messages||[]).slice(-1000);x.updatedAt=new Date().toISOString();a.sort((p,q)=>String(q.updatedAt).localeCompare(String(p.updatedAt)));write(a,owner);return x}
   function outputLanguage(){const code=localStorage.getItem('scholark_ui_language')||'nl';return window.__SCHOLARK_I18N__?.languageName?.(code)||window.__SCHOLARK_I18N__?.nativeName?.(code)||code}
   // Explicit, user-edited memory only; no automatic extraction from chats.
   const MEMORY_KEY='scholark_v107_personal_memory';
@@ -193,7 +200,7 @@
       if(!room){alert('Your chat list is full. Your previous device chats remain safely stored here. Free a chat slot before restoring more.');return false}
       const picked=availableLegacyRows(owner).slice(0,room),rows=picked.map(({chat})=>({
         ...chat,id:'ai-'+uid(),title:String(chat.title||'Recovered chat').slice(0,80),
-        messages:chat.messages.slice(-60),updatedAt:new Date().toISOString()
+        messages:chat.messages.slice(-1000),updatedAt:new Date().toISOString()
       }));
       if(!rows.length)return false;
       write([...rows,...existing],owner);
@@ -203,7 +210,7 @@
     }catch{return false}
   }
   function drawHistory(){const recover=$('#v107-restore');if(recover)recover.hidden=!legacyChatsAvailable(viewOwner||ownerId());const box=$('#v107-history-list');if(!box||!current)return;const a=read();box.innerHTML=a.map(x=>'<div class="v107-row '+(x.id===current.id?'active':'')+'" data-v107-chat="'+esc(x.id)+'"><b>'+esc(x.title||'New chat')+'</b><small>'+esc(new Date(x.updatedAt||x.createdAt||Date.now()).toLocaleDateString())+'</small><button class="v107-rename" data-v107-rename="'+esc(x.id)+'" aria-label="Rename chat" title="Rename chat">✎</button><button class="v107-del" data-v107-del="'+esc(x.id)+'" aria-label="Delete chat">×</button></div>').join('');$$('[data-v107-chat]',box).forEach(row=>row.onclick=e=>{if(e.target.closest('[data-v107-del],[data-v107-rename]'))return;const x=read().find(z=>z.id===row.dataset.v107Chat);if(!x)return;current=x;setActive(x.id);drawHistory();drawThread();syncDraftInput();$('#v107-q')?.focus()});$$('[data-v107-rename]',box).forEach(b=>b.onclick=e=>{e.stopPropagation();renameChat(b.dataset.v107Rename)});$$('[data-v107-del]',box).forEach(b=>b.onclick=e=>{e.stopPropagation();let a=read().filter(x=>x.id!==b.dataset.v107Del);write(a);if(current.id===b.dataset.v107Del){current=a[0]||createChat();setActive(current.id)}drawHistory();drawThread();syncDraftInput()})}
-  function drawThread(){const box=$('#v107-thread');if(!box||!current)return;const msgs=current.messages||[];if(!msgs.length){const q=['Build an interactive HTML lesson I can preview here','Debug my code and show a tested fix','Analyze information and explain the findings','Draft a professional document','Help me make a difficult personal decision','Explain a school problem with every step, rules and a memory aid'];box.innerHTML='<div class="v107-welcome"><h2>Ask me anything.</h2><p>ARKI can help with general knowledge, writing, coding, ideas, planning, explanations, maths, science, languages and more.</p><div class="v107-prompts">'+q.map(x=>'<button class="v107-prompt">'+esc(x)+'</button>').join('')+'</div></div>';$$('.v107-prompt',box).forEach(b=>b.onclick=()=>{const i=$('#v107-q');i.value=b.textContent;i.focus()});notifyThreadRendered();return}box.innerHTML=msgs.map((m,i)=>'<div class="v107-msg '+(m.role==='user'?'user':'assistant')+'" data-v107-message-index="'+i+'"><div>'+(m.role==='assistant'?rich(m.content):esc(m.content).replace(/\n/g,'<br>'))+'</div>'+(m.role==='user'?attachmentTags(m.attachments||[]):'')+(m.role==='assistant'?htmlPreviewAction(m,i):'')+'<div class="v107-meta">'+esc(new Date(m.createdAt||Date.now()).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))+'</div>'+(m.role==='assistant'&&Array.isArray(m.followUps)&&m.followUps.length?'<div class="v107-follow">'+m.followUps.slice(0,4).map(x=>'<button data-v107-follow="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>':'')+'</div>').join('');$$('[data-v107-follow]',box).forEach(b=>b.onclick=()=>{const i=$('#v107-q');i.value=b.dataset.v107Follow||b.textContent;i.focus()});bindHtmlPreviews(box);box.scrollTop=box.scrollHeight;notifyThreadRendered()}
+  function drawThread(limit=60,retainScroll=false){const box=$('#v107-thread');if(!box||!current)return;const msgs=current.messages||[];if(!msgs.length){const q=['Build an interactive HTML lesson I can preview here','Debug my code and show a tested fix','Analyze information and explain the findings','Draft a professional document','Help me make a difficult personal decision','Explain a school problem with every step, rules and a memory aid'];box.innerHTML='<div class="v107-welcome"><h2>Ask me anything.</h2><p>ARKI can help with general knowledge, writing, coding, ideas, planning, explanations, maths, science, languages and more.</p><div class="v107-prompts">'+q.map(x=>'<button class="v107-prompt">'+esc(x)+'</button>').join('')+'</div></div>';$$('.v107-prompt',box).forEach(b=>b.onclick=()=>{const i=$('#v107-q');i.value=b.textContent;i.focus()});notifyThreadRendered();return}const oldHeight=box.scrollHeight,oldTop=box.scrollTop,offset=Math.max(0,msgs.length-limit);box.innerHTML=(offset?'<button type="button" class="v107-new" id="v107-load-older">Load '+Math.min(60,offset)+' earlier messages ('+offset+' remaining)</button>':'')+msgs.slice(offset).map((m,j)=>{const i=offset+j;return '<div class="v107-msg '+(m.role==='user'?'user':'assistant')+'" data-v107-message-index="'+i+'"><div>'+(m.role==='assistant'?rich(m.content):esc(m.content).replace(/\n/g,'<br>'))+'</div>'+(m.role==='user'?attachmentTags(m.attachments||[]):'')+(m.role==='assistant'?htmlPreviewAction(m,i):'')+'<div class="v107-meta">'+esc(new Date(m.createdAt||Date.now()).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))+'</div>'+(m.role==='assistant'&&Array.isArray(m.followUps)&&m.followUps.length?'<div class="v107-follow">'+m.followUps.slice(0,4).map(x=>'<button data-v107-follow="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>':'')+'</div>'}).join('');const older=$('#v107-load-older',box);if(older)older.onclick=()=>drawThread(limit+60,true);$('[data-v107-follow]',box).forEach(b=>b.onclick=()=>{const i=$('#v107-q');i.value=b.dataset.v107Follow||b.textContent;i.focus()});bindHtmlPreviews(box);box.scrollTop=retainScroll?Math.max(0,oldTop+box.scrollHeight-oldHeight):box.scrollHeight;notifyThreadRendered()}
   // Release session-check timers immediately when the result settles.
   // Avoid orphaned timeouts after successful ARKI and account-switch requests.
   const withTimeout=(promise,ms,label='request')=>new Promise((resolve,reject)=>{
@@ -232,6 +239,48 @@
       return{response,data};
     }finally{clearTimeout(timer)}
   }
+function boundedLearningHistory(history,prompt=''){
+  if(!Array.isArray(history))return [];
+  const turns=history.slice(-1000).filter(item=>['user','assistant'].includes(item?.role)&&typeof item.content==='string'&&item.content.trim());
+  const recent=turns.slice(-24),older=turns.slice(0,-24);
+  const stop=new Set('what which when where why how that this with from have will your about please would could should tell more want need make give just also there their them then because continue again previous next same het een van dat die wat hoe waarom waar wanneer voor met naar mijn jouw zijn haar deze meer doen maak geef graag moet wil kan verder vorige dezelfde'.split(' '));
+  const words=text=>[...new Set((String(text||'').slice(0,6000).normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}_-]{3,}/gu)||[]).filter(w=>!stop.has(w)))].slice(0,120);
+  const focus=new Set(words([prompt,...recent.filter(x=>x.role==='user').slice(-2).map(x=>x.content.slice(0,2000))].join(' ')));
+  // Retain a small number of relevant older user constraints and adjacent replies
+  // instead of blindly dropping them at the 30-message boundary.
+  const candidates=older.map((item,index)=>{
+    const overlap=words(item.content).filter(w=>focus.has(w)).length;
+    const constraint=/\b(?:remember|correction|actually|always|never|keep|must|instead|use|correctie|onthoud|altijd|nooit|behoud|gebruik|bedoel)\b/i.test(item.content.slice(0,6000));
+    return {index,score:overlap?Math.min(overlap,8)*2+(item.role==='user'?3:0)+(constraint?3:0):0};
+  }).filter(row=>row.score>0).sort((a,b)=>b.score-a.score||b.index-a.index);
+  const chosen=new Set();
+  const slots=Math.max(0,30-recent.length);
+  for(const {index} of candidates){
+    if(chosen.size>=slots)break;
+    chosen.add(index);
+    if(chosen.size<slots&&older[index]?.role==='user'&&older[index+1]?.role==='assistant')chosen.add(index+1);
+    else if(chosen.size<slots&&older[index]?.role==='assistant'&&older[index-1]?.role==='user')chosen.add(index-1);
+  }
+  for(let i=older.length-1;i>=0&&chosen.size<slots;i--)chosen.add(i);
+  const anchors=[...chosen].sort((a,b)=>a-b).map(i=>older[i]);
+  // Keep the total provider context capped. Reserve bounded space for selected
+  // older turns; current conversation still receives the overwhelming majority.
+  const fit=(items,budget,latest)=>{
+    const rows=[];let remaining=budget;
+    for(const item of [...items].reverse()){
+      const cap=Math.min(remaining,latest&&rows.length<4?16000:latest?6000:2000);
+      if(cap<256)break;
+      const raw=item.content,marker='\n[Earlier message shortened]\n',head=Math.floor((cap-marker.length)*.7),tail=cap-marker.length-head;
+      const content=raw.length<=cap?raw:raw.slice(0,head)+marker+raw.slice(-tail);
+      rows.unshift({role:item.role,content});remaining-=content.length;
+    }
+    return rows;
+  };
+  const olderRows=fit(anchors,12000,false);
+  const used=olderRows.reduce((n,row)=>n+row.content.length,0);
+  return [...olderRows,...fit(recent,96000-used,true)];
+}
+
   async function send(){
     const input=$('#v107-q'),button=$('#v107-send'),state=$('#v107-state'),attachmentApi=window.__SCHOLARK_CHAT_ATTACHMENTS__,attachments=attachmentApi?.get?.('arki')||[],attachmentMeta=attachmentApi?.meta?.('arki')||[],typedPrompt=input?.value.trim()||'';
     if(attachmentApi?.busy?.('arki')){if(state)state.textContent='Wait for the attachment to finish preparing…';return}
@@ -262,7 +311,7 @@
       // be slow or temporarily unavailable and previously made ARKI appear dead.
       // Refresh the HUD opportunistically after the server responds instead.
       if(viewOwner!==responseOwner||!read(responseOwner).some(chat=>chat.id===current?.id)){viewOwner=responseOwner;current=getCurrent(responseOwner);drawHistory();drawThread();syncDraftInput()}
-      const history=(current?.messages||[]).slice(-30).map(x=>({role:x.role,content:x.content}));
+      const history=boundedLearningHistory((current?.messages||[]).slice(-1000).map(x=>({role:x.role,content:x.content})),prompt);
       const visiblePrompt=typedPrompt||'Attached material';
       responseChatId=current.id;
       current=update(responseChatId,x=>{if(!x.messages.length)x.title=(typedPrompt||attachmentMeta[0]?.name||'Attached material').slice(0,64);x.messages.push({role:'user',content:visiblePrompt,attachments:attachmentMeta,createdAt:new Date().toISOString()})},responseOwner)||current;

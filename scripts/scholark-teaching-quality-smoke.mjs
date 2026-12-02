@@ -323,3 +323,59 @@ const arithmetic=vm.runInNewContext(route.slice(arithmeticStart,arithmeticEnd)+'
 for(const [q,exact] of [['What is 0.1 + 0.2?','3/10'],['bereken (8 - 2) × 3','18'],['1/3 + 1/6','1/2'],['2 + 3 * 4','14'],['-2 * (3 - 5)','4'],['8 / -4','-2'],['1 / 7','1/7']])assert.equal(arithmetic(q)?.exact,exact,q);
 for(const q of ['1 / 0','x + 3','solve 2x = 4','2 ** 10000','1;process.exit()','(1+2','1 2 + 3','a'.repeat(500),'1'.repeat(200)+'+2'])assert.equal(arithmetic(q),null,q);
 console.log('SCHOLAVERUM EXACT ARITHMETIC GROUNDING PASS');
+
+ // Keep the founder topic across several pronoun-only turns, but not a later unrelated request.
+const founderChain=[{role:'user',content:'Who founded SCHOLAVERUM?'},{role:'assistant',content:'Shakur Wielson founded it.'},{role:'user',content:'What are his plans?'},{role:'assistant',content:'His vision is an integrated student workspace.'},{role:'user',content:'And his goals?'},{role:'assistant',content:'Better explanations, reliability and security.'}];
+assert.match(askFounder('When will we see him?','English',founderChain),/No public appearance/);
+assert.match(askFounder('And his plans?','English',founderChain),/ARKI and AI Tutor/);
+assert.match(askFounder('Wat zijn de plannen van Shakur?','Dutch'),/ontwikkeldoelen/);
+assert.match(askFounder('What year was he born?','English',founderChain),/do not share/);
+assert.equal(askFounder('How old is he?','English',[...founderChain,{role:'user',content:'Tell me about Albert Einstein'},{role:'assistant',content:'He was a physicist.'}]),'');
+assert.doesNotMatch(askFounder('When will Shakur start charging?'),/started developing SCHOLAVERUM in August 2026, at age 16/);
+const earlier=[{role:'user',content:'For the orbital presentation remember: use a purple background, no yellow text.'},{role:'assistant',content:'I will retain the orbital color constraints.'},...Array.from({length:50},(_,i)=>({role:i%2?'assistant':'user',content:'Unrelated filler '+i}))];
+const recall=boundedHistory(earlier,'Revise the orbital presentation');
+assert.ok(recall.some(x=>x.content.includes('purple background')));
+assert.ok(recall.at(-1).content.includes('49'));
+assert.ok(recall.length<=30&&recall.reduce((n,x)=>n+x.content.length,0)<=96000);
+assert.ok(route.includes("p._approvedFounderAnswer=publicFact.result.answer"));
+console.log('SCHOLAVERUM RELEVANT RECALL AND FOUNDER CONTINUITY PASS');
+
+ // A long chat must retain the first relevant instruction even when 998 subsequent turns are unrelated.
+const longHistory=[{role:'user',content:'Remember the orbital presentation needs a purple background and no yellow text.'},{role:'assistant',content:'The orbital presentation constraints are retained.'},...Array.from({length:998},(_,i)=>({role:i%2?'assistant':'user',content:'Unrelated filler '+i}))];
+const memorySources=[route,readFileSync(new URL('../scholark-v107-general-ai.js',import.meta.url),'utf8'),readFileSync(new URL('../scholark-v62-learning-ai.js',import.meta.url),'utf8')];
+for(const source of memorySources){
+  const start=source.indexOf('function boundedLearningHistory('),end=source.indexOf('\n}',start)+2;
+  assert.ok(start>=0&&end>start);
+  const select=vm.runInNewContext(source.slice(start,end)+'\nboundedLearningHistory');
+  const result=select(longHistory,'Revise the orbital presentation');
+  assert.ok(result.some(x=>x.content.includes('purple background')));
+  assert.equal(result.at(-1).content,'Unrelated filler 997');
+  assert.ok(result.length<=30);
+  const large=select(longHistory.map(x=>({...x,content:x.content+' '+'x'.repeat(12000)})),'Revise the orbital presentation');
+  assert.ok(large.reduce((n,x)=>n+x.content.length,0)<=96000);
+  const rollover=select([...longHistory,{role:'user',content:'New request'}],'Revise the orbital presentation');
+  assert.ok(!rollover.some(x=>x.content.includes('purple background')));
+}
+const tutorStorageSource=readFileSync(new URL('../scholark-v120-experience-controls.js',import.meta.url),'utf8');
+for(const [source,startMarker,endMarker,readName,writeName,field] of [[memorySources[1],'const unsavedChats=new Map();','const activeId=','read','write','content'],[tutorStorageSource,'const unsavedTutorChats=new Map();','function tutorActive(','tutorChats','saveTutorChats','text']]){
+  const start=source.indexOf(startMarker),end=source.indexOf(endMarker,start);
+  assert.ok(start>=0&&end>start);
+  let fail=false,warnings=0;
+  const store=new Map(),localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>{if(fail)throw Error('quota');store.set(k,v)}};
+  const storage=vm.runInNewContext(source.slice(start,end)+'\n({read:'+readName+',write:'+writeName+'})',{localStorage,KEY:'arki',TUTOR_KEY:'tutor',ownedKey:(base,owner)=>base+':'+owner,profileKey:(base,owner)=>base+':'+owner,ownerId:()=>'account-a',accountOwner:()=>'account-a',alert:()=>warnings++});
+  const messages=Array.from({length:1001},(_,i)=>({role:'user',[field]:'message '+i}));
+  assert.equal(storage.write([{id:'chat-a',messages}],'account-a'),true);
+  assert.equal(storage.read('account-a')[0].messages.length,1000);
+  assert.equal(storage.read('account-a')[0].messages[0][field],'message 1');
+  assert.equal(storage.read('account-b').length,0);
+  const persisted=[...store.values()][0];
+  fail=true;
+  assert.equal(storage.write([{id:'chat-a',messages:[...messages,{role:'assistant',[field]:'unsaved answer'}]}],'account-a'),false);
+  assert.equal(storage.read('account-a')[0].messages.at(-1)[field],'unsaved answer');
+  assert.equal([...store.values()][0],persisted);
+  assert.equal(storage.read('account-b').length,0);
+  assert.equal(warnings,1);
+  fail=false;
+  assert.equal(storage.write(storage.read('account-a'),'account-a'),true);
+}
+console.log('SCHOLAVERUM 1000-MESSAGE LOCAL MEMORY AND BOUNDED RECALL PASS');

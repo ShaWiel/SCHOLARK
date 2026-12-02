@@ -236,7 +236,7 @@
     const nodes=$$('.v107-msg.assistant',box).filter(x=>x.id!=='v107-thinking');
     nodes.forEach((node,ai)=>{
       if(node.querySelector('.v120-actions'))return;
-      const row=assistants[ai];if(!row)return;
+      const index=Number(node.dataset.v107MessageIndex),row=Number.isSafeInteger(index)?{m:chat?.messages?.[index],i:index}:assistants[ai];if(row?.m?.role!=='assistant')return;
       node.dataset.v120Message=String(row.i);
       node.insertAdjacentHTML('beforeend',actionMarkup('arki',(chat?.id||'chat')+':'+row.i));
     });
@@ -244,7 +244,7 @@
   function decorateArkiUsers(){
     const api=window.__SCHOLARK_V107_GENERAL_AI__,box=$('#v107-thread');if(!api||!box)return;
     const chat=api.getCurrent?.(),rows=(chat?.messages||[]).map((m,i)=>({m,i})).filter(x=>x.m.role==='user'),nodes=$$('.v107-msg.user',box);
-    nodes.forEach((node,n)=>{const row=rows[n];if(!row||node.querySelector('.v120-user-actions'))return;node.dataset.v120UserIndex=String(row.i);node.insertAdjacentHTML('beforeend','<div class="v120-user-actions"><button type="button" class="v120-edit-user" data-v120-copy-message="arki:'+row.i+'" aria-label="Copy your ARKI message">Copy</button><button type="button" class="v120-edit-user" data-v120-edit-arki="'+row.i+'">Edit</button></div>')})
+    nodes.forEach((node,n)=>{const index=Number(node.dataset.v107MessageIndex),row=Number.isSafeInteger(index)?{m:chat?.messages?.[index],i:index}:rows[n];if(row?.m?.role!=='user'||node.querySelector('.v120-user-actions'))return;node.dataset.v120UserIndex=String(row.i);node.insertAdjacentHTML('beforeend','<div class="v120-user-actions"><button type="button" class="v120-edit-user" data-v120-copy-message="arki:'+row.i+'" aria-label="Copy your ARKI message">Copy</button><button type="button" class="v120-edit-user" data-v120-edit-arki="'+row.i+'">Edit</button></div>')})
   }
   function startInlineEdit(node,text,onSave,onCancel){
     if(!node)return;node.innerHTML='<div class="v120-editbox"><textarea data-editing="1">'+esc(text||'')+'</textarea><div class="v120-edit-actions"><button type="button" class="save">Save & resend</button><button type="button" class="cancel">Cancel</button></div></div>';
@@ -271,13 +271,18 @@
 
   const TUTOR_KEY='scholark_v120_tutor_chats',TUTOR_ACTIVE='scholark_v120_tutor_active',TUTOR_PROGRESS='scholark_v120_tutor_progress';
   let tutorProfileOwner=accountOwner();
-  function tutorChats(owner=accountOwner()){try{const x=JSON.parse(localStorage.getItem(profileKey(TUTOR_KEY,owner))||'[]');return Array.isArray(x)?x:[]}catch{return[]}}
-  function saveTutorChats(rows,owner=accountOwner()){try{localStorage.setItem(profileKey(TUTOR_KEY,owner),JSON.stringify((rows||[]).slice(0,20).map(x=>({...x,messages:(x.messages||[]).slice(-50)}))))}catch{}}
+  const unsavedTutorChats=new Map();
+  function tutorChats(owner=accountOwner()){if(unsavedTutorChats.has(owner))return JSON.parse(unsavedTutorChats.get(owner));try{const x=JSON.parse(localStorage.getItem(profileKey(TUTOR_KEY,owner))||'[]');return Array.isArray(x)?x:[]}catch{return[]}}
+  function saveTutorChats(rows,owner=accountOwner()){
+    const snapshot=JSON.stringify((rows||[]).slice(0,20).map(x=>({...x,messages:(x.messages||[]).slice(-1000)})));
+    try{localStorage.setItem(profileKey(TUTOR_KEY,owner),snapshot);unsavedTutorChats.delete(owner);return true}
+    catch{const first=!unsavedTutorChats.has(owner);unsavedTutorChats.set(owner,snapshot);if(first&&owner===accountOwner())alert('AI Tutor chat storage is full or unavailable. New messages are available in this tab but may be lost on reload. Free browser storage before leaving.');return false}
+  }
   function tutorActive(owner=accountOwner()){return localStorage.getItem(profileKey(TUTOR_ACTIVE,owner))||''}
   function setTutorActive(id,owner=accountOwner()){try{localStorage.setItem(profileKey(TUTOR_ACTIVE,owner),id)}catch{}}
   function newTutorChat(owner=accountOwner()){const row={id:uid('tutor'),title:'New tutor chat',createdAt:now(),updatedAt:now(),messages:[]};const a=tutorChats(owner);a.unshift(row);saveTutorChats(a,owner);setTutorActive(row.id,owner);syncTutorBackend(row,owner);return row}
   function currentTutor(owner=accountOwner()){const a=tutorChats(owner),id=tutorActive(owner);return a.find(x=>x.id===id)||a[0]||newTutorChat(owner)}
-  function updateTutor(fn,owner=accountOwner(),chatId=tutorActive(owner)){const a=tutorChats(owner),id=chatId;let x=a.find(z=>z.id===id);if(!x){if(chatId)return null;newTutorChat(owner);return updateTutor(fn,owner)}fn(x);x.updatedAt=now();a.sort((p,q)=>String(q.updatedAt).localeCompare(String(p.updatedAt)));saveTutorChats(a,owner);return x}
+  function updateTutor(fn,owner=accountOwner(),chatId=tutorActive(owner)){const a=tutorChats(owner),id=chatId;let x=a.find(z=>z.id===id);if(!x){if(chatId)return null;newTutorChat(owner);return updateTutor(fn,owner)}fn(x);x.messages=(x.messages||[]).slice(-1000);x.updatedAt=now();a.sort((p,q)=>String(q.updatedAt).localeCompare(String(p.updatedAt)));saveTutorChats(a,owner);return x}
   function syncTutorBackend(chat=currentTutor(),owner=accountOwner()){try{localStorage.setItem(profileKey('scholark_v62_tutor_history',owner),JSON.stringify((chat.messages||[]).map(m=>({role:m.role,text:m.text})).slice(-12)))}catch{}}
   function importedTutorRefs(owner=accountOwner()){
     try{const v=JSON.parse(localStorage.getItem(profileKey(TUTOR_KEY+':legacy-imported',owner))||'[]');return Array.isArray(v)?v:[]}catch{return[]}
@@ -298,7 +303,7 @@
       if(!room){alert('Your Tutor chat list is full. Previous device chats are still saved. Free a chat slot to restore more.');return false}
       const picked=availableLegacyTutorRows(owner).slice(0,room),rows=picked.map(({chat})=>({
         ...chat,id:uid('tutor'),title:String(chat.title||'Recovered Tutor chat').slice(0,80),
-        messages:chat.messages.slice(-50),updatedAt:now()
+        messages:chat.messages.slice(-1000),updatedAt:now()
       }));
       if(!rows.length)return false;
       saveTutorChats([...rows,...existing],owner);
@@ -318,10 +323,13 @@
     try{const p=window.__SCHOLARK_V82_TUTOR_CLOUD_API__?.renameCurrent?.(title);p?.catch?.(()=>{})}catch{}
     toast('Tutor chat renamed');return true
   }
-  function renderTutorChat(chat=currentTutor()){
+  function renderTutorChat(chat=currentTutor(),limit=60,retainScroll=false){
     const box=$('#v52-chat');if(!box)return;
     if(!(chat.messages||[]).length){box.innerHTML='<div class="v52-msg ai">I’m ready. Ask a question, paste a problem, or choose an Assignment above and I’ll turn it into concrete next steps.</div>';return}
-    box.innerHTML=(chat.messages||[]).map((m,i)=>'<div class="v52-msg '+(m.role==='user'?'user':'ai')+'" data-v120-tutor-index="'+i+'">'+(m.role==='assistant'?'<div class="v120-tutor-answer">'+esc(m.text).replace(/\n/g,'<br>')+'</div>'+actionMarkup('tutor',chat.id+':'+i):'<div class="v120-tutor-user-text">'+esc(m.text).replace(/\n/g,'<br>')+'</div>'+attachmentMessageMarkup(m.attachments||[])+'<div class="v120-user-actions"><button type="button" class="v120-edit-user" data-v120-copy-message="tutor:'+i+'" aria-label="Copy your AI Tutor message">Copy</button><button type="button" class="v120-edit-user" data-v120-edit-tutor="'+i+'">Edit</button></div>')+'</div>').join('');
+    const messages=chat.messages||[],offset=Math.max(0,messages.length-limit),oldHeight=box.scrollHeight,oldTop=box.scrollTop;
+    box.innerHTML=(offset?'<button type="button" id="v120-tutor-older">Load '+Math.min(60,offset)+' earlier messages ('+offset+' remaining)</button>':'')+messages.slice(offset).map((m,j)=>{const i=offset+j;return '<div class="v52-msg '+(m.role==='user'?'user':'ai')+'" data-v120-tutor-index="'+i+'">'+(m.role==='assistant'?'<div class="v120-tutor-answer">'+esc(m.text).replace(/\n/g,'<br>')+'</div>'+actionMarkup('tutor',chat.id+':'+i):'<div class="v120-tutor-user-text">'+esc(m.text).replace(/\n/g,'<br>')+'</div>'+attachmentMessageMarkup(m.attachments||[])+'<div class="v120-user-actions"><button type="button" class="v120-edit-user" data-v120-copy-message="tutor:'+i+'" aria-label="Copy your AI Tutor message">Copy</button><button type="button" class="v120-edit-user" data-v120-edit-tutor="'+i+'">Edit</button></div>')+'</div>'}).join('');
+    const older=$('#v120-tutor-older',box);if(older)older.onclick=()=>renderTutorChat(chat,limit+60,true);
+    box.scrollTop=retainScroll?Math.max(0,oldTop+box.scrollHeight-oldHeight):box.scrollHeight;
   }
   function refreshTutorBar(){
     const select=$('#v120-tutor-select'),progress=$('#v120-tutor-progress');if(select){const rows=tutorChats(),cur=currentTutor();select.innerHTML=rows.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===cur.id?'selected':'')+'>'+esc(x.title||'Tutor chat')+'</option>').join('');select.title=cur.title||'Tutor chat';select.setAttribute('aria-label','Current Tutor chat: '+(cur.title||'Tutor chat'))}if(progress)progress.textContent=tutorProgressText();
@@ -369,7 +377,7 @@
   }
   function decorateTutorUsers(){
     const chat=currentTutor(),rows=(chat.messages||[]).map((m,i)=>({m,i})).filter(x=>x.m.role==='user'),nodes=$$('#v52-chat .v52-msg.user').filter(n=>!n.dataset.v82MessageId);
-    nodes.forEach((node,n)=>{const row=rows[n];if(!row||node.querySelector('.v120-user-actions'))return;node.dataset.v120TutorIndex=String(row.i);node.insertAdjacentHTML('beforeend','<div class="v120-user-actions"><button type="button" class="v120-edit-user" data-v120-copy-message="tutor:'+row.i+'" aria-label="Copy your AI Tutor message">Copy</button><button type="button" class="v120-edit-user" data-v120-edit-tutor="'+row.i+'">Edit</button></div>')})
+    nodes.forEach((node,n)=>{const index=Number(node.dataset.v120TutorIndex),row=Number.isSafeInteger(index)?{m:chat.messages?.[index],i:index}:rows[rows.length-nodes.length+n];if(row?.m?.role!=='user'||node.querySelector('.v120-user-actions'))return;node.dataset.v120TutorIndex=String(row.i);node.insertAdjacentHTML('beforeend','<div class="v120-user-actions"><button type="button" class="v120-edit-user" data-v120-copy-message="tutor:'+row.i+'" aria-label="Copy your AI Tutor message">Copy</button><button type="button" class="v120-edit-user" data-v120-edit-tutor="'+row.i+'">Edit</button></div>')})
   }
   function tutorAssistantHost(){return $$('#v52-chat .v52-msg.ai').filter(x=>!x.querySelector('.v62-loading')).at(-1)}
   function decorateLatestTutor(detail){
@@ -435,8 +443,8 @@
     const owner=String(e.detail?.owner||accountOwner()),chatId=String(e.detail?.chatId||tutorActive(owner));
     if(owner!==accountOwner())return;
     const prompt=multiline(e.detail?.prompt),attachments=Array.isArray(e.detail?.attachments)?e.detail.attachments.slice(0,10):[];if(!prompt&&!attachments.length)return;
-    updateTutor(x=>{if(!x.messages.length)x.title=(prompt||attachments[0]?.name||'Attached material').slice(0,48);const last=x.messages.at(-1);if(!(last?.role==='user'&&last.text===prompt))x.messages.push({role:'user',text:prompt,attachments,at:now()})},owner,chatId);
-    if(chatId===tutorActive(owner)){refreshTutorBar();setTimeout(decorateTutorUsers,0)}
+    const chat=updateTutor(x=>{if(!x.messages.length)x.title=(prompt||attachments[0]?.name||'Attached material').slice(0,48);const last=x.messages.at(-1);if(!(last?.role==='user'&&last.text===prompt))x.messages.push({role:'user',text:prompt,attachments,at:now()})},owner,chatId);
+    if(chatId===tutorActive(owner)){if((chat?.messages||[]).length>60)renderTutorChat(chat);refreshTutorBar();setTimeout(decorateTutorUsers,0)}
   });
   addEventListener('scholark:tutor-assistant',e=>{
     const owner=String(e.detail?.owner||accountOwner()),chatId=String(e.detail?.chatId||tutorActive(owner));
@@ -445,7 +453,7 @@
     noteTutorProgress(topic,0,false,owner);
     if(owner!==accountOwner()||chatId!==tutorActive(owner))return;
     if(e.detail?.quota)applyQuota(e.detail.quota,'',0);
-    syncTutorBackend(chat,owner);decorateLatestTutor(e.detail);refreshTutorBar();scrubProviderMarks(document)
+    syncTutorBackend(chat,owner);if((chat.messages||[]).length>60)renderTutorChat(chat);else decorateLatestTutor(e.detail);refreshTutorBar();scrubProviderMarks(document)
   });
 
   let observerQueued=false,observerNeedsArki=false,observerNeedsTutor=false;const observerRoots=new Set();
@@ -495,5 +503,5 @@
   addEventListener('storage',e=>{if(e.key===TUTOR_NAME_KEY)requestAnimationFrame(()=>applyTutorName(document))});
   setTimeout(()=>{decorateArki();decorateArkiUsers();decorateTutor();decorateTutorUsers();applyTutorName(document);scrubProviderMarks(document)},180);
 
-  window.__SCHOLARK_V120_EXPERIENCE__={currentTutorId:()=>currentTutor().id,tutorContext:(owner,id)=>{if(owner!==accountOwner()||!id)return [];const chat=tutorChats(owner).find(row=>row.id===id);return (chat?.messages||[]).slice(-30).map(m=>({role:m.role,text:String(m.text||'')}))},health:()=>({ok:!!document.getElementById('scholark-v120-style'),arkiActions:true,enterToSend:true,tutorChats:true,tutorProgress:true,tutorNaming:true,messageEditing:true,attachments:true,attachmentLimit:ATTACHMENT_LIMIT,freeDailyQuotaUi:true,providerUiHidden:true}),reviewTutorTopic:startTutorReview,release:'r256-free-attachment-15'};
+  window.__SCHOLARK_V120_EXPERIENCE__={currentTutorId:()=>currentTutor().id,tutorContext:(owner,id)=>{if(owner!==accountOwner()||!id)return [];const chat=tutorChats(owner).find(row=>row.id===id);return (chat?.messages||[]).slice(-1000).map(m=>({role:m.role,text:String(m.text||'')}))},health:()=>({ok:!!document.getElementById('scholark-v120-style'),arkiActions:true,enterToSend:true,tutorChats:true,tutorProgress:true,tutorNaming:true,messageEditing:true,attachments:true,attachmentLimit:ATTACHMENT_LIMIT,freeDailyQuotaUi:true,providerUiHidden:true}),reviewTutorTopic:startTutorReview,release:'r256-free-attachment-15'};
 })();

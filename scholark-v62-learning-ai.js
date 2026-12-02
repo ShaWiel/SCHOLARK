@@ -165,6 +165,48 @@
     const intent=/assignment|homework|project|essay|report|presentation|deadline|opdracht|huiswerk|verslag|scriptie|werkstuk|what should i do|wat moet ik doen/i.test(prompt);
     return {intent,rows:intent?rows.slice(0,10):[]};
   }
+function boundedLearningHistory(history,prompt=''){
+  if(!Array.isArray(history))return [];
+  const turns=history.slice(-1000).filter(item=>['user','assistant'].includes(item?.role)&&typeof item.content==='string'&&item.content.trim());
+  const recent=turns.slice(-24),older=turns.slice(0,-24);
+  const stop=new Set('what which when where why how that this with from have will your about please would could should tell more want need make give just also there their them then because continue again previous next same het een van dat die wat hoe waarom waar wanneer voor met naar mijn jouw zijn haar deze meer doen maak geef graag moet wil kan verder vorige dezelfde'.split(' '));
+  const words=text=>[...new Set((String(text||'').slice(0,6000).normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}_-]{3,}/gu)||[]).filter(w=>!stop.has(w)))].slice(0,120);
+  const focus=new Set(words([prompt,...recent.filter(x=>x.role==='user').slice(-2).map(x=>x.content.slice(0,2000))].join(' ')));
+  // Retain a small number of relevant older user constraints and adjacent replies
+  // instead of blindly dropping them at the 30-message boundary.
+  const candidates=older.map((item,index)=>{
+    const overlap=words(item.content).filter(w=>focus.has(w)).length;
+    const constraint=/\b(?:remember|correction|actually|always|never|keep|must|instead|use|correctie|onthoud|altijd|nooit|behoud|gebruik|bedoel)\b/i.test(item.content.slice(0,6000));
+    return {index,score:overlap?Math.min(overlap,8)*2+(item.role==='user'?3:0)+(constraint?3:0):0};
+  }).filter(row=>row.score>0).sort((a,b)=>b.score-a.score||b.index-a.index);
+  const chosen=new Set();
+  const slots=Math.max(0,30-recent.length);
+  for(const {index} of candidates){
+    if(chosen.size>=slots)break;
+    chosen.add(index);
+    if(chosen.size<slots&&older[index]?.role==='user'&&older[index+1]?.role==='assistant')chosen.add(index+1);
+    else if(chosen.size<slots&&older[index]?.role==='assistant'&&older[index-1]?.role==='user')chosen.add(index-1);
+  }
+  for(let i=older.length-1;i>=0&&chosen.size<slots;i--)chosen.add(i);
+  const anchors=[...chosen].sort((a,b)=>a-b).map(i=>older[i]);
+  // Keep the total provider context capped. Reserve bounded space for selected
+  // older turns; current conversation still receives the overwhelming majority.
+  const fit=(items,budget,latest)=>{
+    const rows=[];let remaining=budget;
+    for(const item of [...items].reverse()){
+      const cap=Math.min(remaining,latest&&rows.length<4?16000:latest?6000:2000);
+      if(cap<256)break;
+      const raw=item.content,marker='\n[Earlier message shortened]\n',head=Math.floor((cap-marker.length)*.7),tail=cap-marker.length-head;
+      const content=raw.length<=cap?raw:raw.slice(0,head)+marker+raw.slice(-tail);
+      rows.unshift({role:item.role,content});remaining-=content.length;
+    }
+    return rows;
+  };
+  const olderRows=fit(anchors,12000,false);
+  const used=olderRows.reduce((n,row)=>n+row.content.length,0);
+  return [...olderRows,...fit(recent,96000-used,true)];
+}
+
   async function runTutor(){
     if(tutorPendingByOwner.has(tutorOwner()))return;
     const q=$('#v52-tutor-q'),chat=$('#v52-chat'),btn=$('#v52-tutor-send'),attachmentApi=window.__SCHOLARK_CHAT_ATTACHMENTS__,attachments=attachmentApi?.get?.('tutor')||[],attachmentMeta=attachmentApi?.meta?.('tutor')||[],typedPrompt=multiline(q?.value);
@@ -175,7 +217,7 @@
     const requestChatId=window.__SCHOLARK_V120_EXPERIENCE__?.currentTutorId?.()||'';
     // Capture the actual active chat before the user-message event mutates local history.
     const priorTurns=window.__SCHOLARK_V120_EXPERIENCE__?.tutorContext?.(requestOwner,requestChatId)||readTutorHistory(requestOwner);
-    const history=priorTurns.slice(-30).map(x=>({role:x.role,content:String(x.text||x.content||'')}));
+    const history=boundedLearningHistory(priorTurns.slice(-1000).map(x=>({role:x.role,content:String(x.text||x.content||'')})),typedPrompt);
     const matchesView=()=>tutorOwner()===requestOwner&&(!requestChatId||window.__SCHOLARK_V120_EXPERIENCE__?.currentTutorId?.()===requestChatId);
     const prompt=typedPrompt||'Analyze the attached material and teach me what I need to understand from it.';
     const visiblePrompt=typedPrompt||'Attached material',attachmentHtml=attachmentApi?.messageMarkup?.(attachmentMeta)||'';

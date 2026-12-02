@@ -1,5 +1,18 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+
+// Exercise the real cadence policy independently of the browser/GPU speed.
+const rendererSource=readFileSync(new URL('../scholark-v134-immersive-3d.js',import.meta.url),'utf8');
+const pacingStart=rendererSource.indexOf('function frameInterval('),pacingEnd=rendererSource.indexOf('function tick(',pacingStart);
+assert.ok(pacingStart>=0&&pacingEnd>pacingStart);
+const frameInterval=vm.runInNewContext(rendererSource.slice(pacingStart,pacingEnd)+'\nframeInterval');
+assert.equal(frameInterval(false,16,2,1),33,'responsive desktop gets smoother cadence');
+assert.equal(frameInterval(false,55,3,1),99,'slow frame delivery backs off rendering');
+assert.equal(frameInterval(true,16,2,1),68,'mobile retains a conservative render budget');
+assert.equal(frameInterval(false,16,2,4),58,'multiple visible scenes share the frame budget');
+assert.equal(frameInterval(false,150,100,1),150,'backoff remains bounded');
 
 const base=(process.argv[2]||'http://127.0.0.1:10000').replace(/\/$/,'');
 const browser=await chromium.launch({headless:true,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -106,6 +119,30 @@ try{
  assert.match(status.toolkitBackground,/gradient/i,'toolkit is part of the immersive universe');
  assert.ok(status.overflow<=8,'desktop must have no horizontal overflow');
 
+ // A localized gallery replacement must not rebuild the hero or the other GPU scenes.
+ const repair=await page.evaluate(()=>{
+   const runtime=window.__SCHOLAVERUM_R307_3D__;
+   const hero=document.querySelector('#v280-hero > .v307-gpu');
+   const gallery=[...document.querySelectorAll('.v298-feature-graphic > .v307-gpu')];
+   const old=gallery[0],host=old.parentElement;
+   old.remove();
+   runtime.mount();
+   return {heroRetained:hero===document.querySelector('#v280-hero > .v307-gpu'),neighborRetained:gallery[1]===document.querySelectorAll('.v298-feature-graphic > .v307-gpu')[1],repaired:!!host.querySelector(':scope > canvas.v307-gpu')&&host.querySelector(':scope > canvas.v307-gpu')!==old,scenes:runtime.state().scenes,count:document.querySelectorAll('.v307-gpu').length};
+ });
+ assert.deepEqual(repair,{heroRetained:true,neighborRetained:true,repaired:true,scenes:8,count:8},'incremental scene repair preserves unaffected canvas identities');
+ // Account dialogs should preempt decorative frame work and resume normally when closed.
+ await page.waitForFunction(()=>!!window.__SCHOLARK_LAUNCH__?.privacy&&!!window.__SCHOLAVERUM_R299_PLANET__&&!!window.__SCHOLAVERUM_R300_COSMOS__,null,{timeout:15000});
+ const paused=await page.evaluate(()=>{
+   window.__SCHOLARK_LAUNCH__.privacy();
+   const frameCounts=()=>({planet:window.__SCHOLAVERUM_R299_PLANET__.state().renderedFrames,cosmos:window.__SCHOLAVERUM_R300_COSMOS__.state().frames});
+   const before=frameCounts();
+   return new Promise(resolve=>setTimeout(()=>resolve({before,after:frameCounts(),open:document.querySelector('#v116-dialog')?.classList.contains('open'),animation:getComputedStyle(document.querySelector('#v280-editorial-home')).animationPlayState}),350));
+ });
+ assert.ok(paused.open,'privacy dialog remains open');
+ assert.deepEqual(paused.after,paused.before,'decorative planet and cosmic rendering must pause during privacy interaction');
+ assert.equal(paused.animation,'paused','background animation pauses under account modal');
+ await page.locator('#v116-dialog [data-v116-close]').click();
+ await page.waitForFunction(()=>!document.querySelector('#v116-dialog')?.classList.contains('open'),null,{timeout:5000,polling:100});
  await page.locator('#v280-theater').scrollIntoViewIfNeeded();
  await page.waitForTimeout(800);
  await page.locator('[data-v280-tab="schools"]').click();

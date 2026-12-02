@@ -4,7 +4,11 @@ if (window.__SCHOLAVERUM_R298_CINEMA__) return;
 const R='r298-cinematic-universe';
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
-const home=()=>!!document.body?.classList.contains('v280-home-rebuild')&&!!$('#v280-editorial-home');
+const landingRoute=()=>/^(?:|home|start|pricing)$/i.test(String(location.hash||'').replace(/^#/,'').split(/[?&]/)[0].replace(/\/+$/,''));
+const home=()=>landingRoute()&&!!document.body?.classList.contains('v280-home-rebuild')&&!!$('#v280-editorial-home');
+// Account and privacy dialogs take priority over decorative rendering.
+const accountModalOpen=()=>!!(document.getElementById('v72-modal')?.classList.contains('open')||document.getElementById('v116-dialog')?.classList.contains('open'));
+const foregroundBusy=()=>accountModalOpen()||document.documentElement.classList.contains('scholark-prepaint')||document.documentElement.classList.contains('scholark-language-switching')||document.documentElement.classList.contains('scholark-home-language-adapting');
 const reduce=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const lang=()=>{try{return (localStorage.getItem('scholark_ui_language')||document.documentElement.lang||'en').toLowerCase().startsWith('nl')?'nl':'en'}catch{return 'en'}};
 const tr=(en,nl)=>lang()==='nl'?nl:en;
@@ -59,7 +63,8 @@ function orbit(ctx,cx,cy,radius,phase,tilt,speed,w,h,bright){
  ctx.fillStyle=bright?'#c9ff6a':'#a994f8';ctx.beginPath();ctx.arc(x,y,rad*.65,0,Math.PI*2);ctx.fill();
 }
 function renderHero(now){
- heroRaf=0;if(!activeHero||!home()||!heroCanvas||document.hidden)return;
+ heroRaf=0;if(!activeHero||!home()||!heroCanvas?.isConnected||document.hidden)return;
+ if(foregroundBusy()){heroRaf=requestAnimationFrame(renderHero);return}
  if(!reduce()&&now-lastHeroFrame<33){heroRaf=requestAnimationFrame(renderHero);return}lastHeroFrame=now;
  const [w,h,dpr]=sizeCanvas(heroCanvas,2200,2200);heroW=w;heroH=h;heroDpr=dpr;
  const ctx=heroCanvas.getContext('2d');if(!ctx)return;
@@ -132,7 +137,7 @@ function galleryMount(){
  section.innerHTML='<div class="v298-discover-top"><div><small>SCHOLAVERUM / THE EXPERIENCE</small><h2>'+tr('A world of possibilities.','Een wereld vol mogelijkheden.')+'</h2></div><span class="v302-feature-kicker">'+tr('Explore the tools below','Ontdek de functies hieronder')+'</span></div><div id="v298-feature-gallery" class="v298-feature-gallery" aria-label="SCHOLAVERUM Workspace highlights"></div><p class="v298-discover-note">'+tr('A closer look at the tools that move with you.','Ontdek de tools die met je meegroeien.')+'</p>';
  intro.insertAdjacentElement('afterend',section);gallerySync();
  if(!galleryTimer)galleryTimer=setInterval(()=>{
-  if(!home()||document.hidden||reduce()||storyOpen||window.__SCHOLAVERUM_TOUR__?.state?.()?.running)return;
+  if(!home()||document.hidden||foregroundBusy()||reduce()||storyOpen||window.__SCHOLAVERUM_TOUR__?.state?.()?.running)return;
   const currentSection=$('#v298-discover');if(!currentSection?.isConnected)return;
   const rect=currentSection.getBoundingClientRect();
   if(rect.bottom<0||rect.top>innerHeight)return;
@@ -269,7 +274,7 @@ window.addEventListener('pagehide',()=>{heroState(false);if(storyRaf)cancelAnima
 window.addEventListener('pageshow',()=>setTimeout(mount,50));
 window.addEventListener('resize',()=>{if(storyOpen&&!storyRaf)storyBackground(performance.now())},{passive:true});
 const mq=window.matchMedia?.('(prefers-reduced-motion: reduce)');mq?.addEventListener?.('change',()=>{heroState(!reduce());if(storyOpen){storyPlaying=!reduce();updatePlay();if(!storyRaf)storyRaf=requestAnimationFrame(storyBackground)}});
-['scholaverum:editorial-home-mounted','scholark:topbar-ready','scholark-runtime-ready','scholark-return-home'].forEach(e=>window.addEventListener(e,()=>setTimeout(mount,60)));
+['scholaverum:prepaint-ready','scholaverum:editorial-home-mounted','scholark:topbar-ready','scholark-runtime-ready','scholark-return-home'].forEach(e=>window.addEventListener(e,()=>setTimeout(mount,60)));
 ['scholark-language-applied','scholark-language-change'].forEach(e=>window.addEventListener(e,()=>{if($('#v298-nav-what'))$('#v298-nav-what').textContent=tr('What is SCHOLAVERUM','Wat is SCHOLAVERUM');if($('#v298-discover')){$('#v298-discover').remove();galleryMount()}if(storyOpen)displayScene(storyIndex,false)}));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(mount,80),{once:true});else setTimeout(mount,80);
 window.__SCHOLAVERUM_R298_CINEMA__={open:()=>false,close:stopStory,step,version:R,state:()=>({open:storyOpen,playing:storyPlaying,index:storyIndex,scenes:scenes.length,canvas:storyCanvas?[storyCanvas.width,storyCanvas.height]:null})};
