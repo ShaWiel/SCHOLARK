@@ -1,5 +1,18 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+
+// Exercise the real cadence policy independently of the browser/GPU speed.
+const rendererSource=readFileSync(new URL('../scholark-v134-immersive-3d.js',import.meta.url),'utf8');
+const pacingStart=rendererSource.indexOf('function frameInterval('),pacingEnd=rendererSource.indexOf('function tick(',pacingStart);
+assert.ok(pacingStart>=0&&pacingEnd>pacingStart);
+const frameInterval=vm.runInNewContext(rendererSource.slice(pacingStart,pacingEnd)+'\nframeInterval');
+assert.equal(frameInterval(false,16,2,1),33,'responsive desktop gets smoother cadence');
+assert.equal(frameInterval(false,55,3,1),99,'slow frame delivery backs off rendering');
+assert.equal(frameInterval(true,16,2,1),68,'mobile retains a conservative render budget');
+assert.equal(frameInterval(false,16,2,4),58,'multiple visible scenes share the frame budget');
+assert.equal(frameInterval(false,150,100,1),150,'backoff remains bounded');
 
 const base=(process.argv[2]||'http://127.0.0.1:10000').replace(/\/$/,'');
 const browser=await chromium.launch({headless:true,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
