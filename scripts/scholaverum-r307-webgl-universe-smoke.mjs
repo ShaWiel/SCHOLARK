@@ -119,6 +119,17 @@ try{
  assert.match(status.toolkitBackground,/gradient/i,'toolkit is part of the immersive universe');
  assert.ok(status.overflow<=8,'desktop must have no horizontal overflow');
 
+ // A localized gallery replacement must not rebuild the hero or the other GPU scenes.
+ const repair=await page.evaluate(()=>{
+   const runtime=window.__SCHOLAVERUM_R307_3D__;
+   const hero=document.querySelector('#v280-hero > .v307-gpu');
+   const gallery=[...document.querySelectorAll('.v298-feature-graphic > .v307-gpu')];
+   const old=gallery[0],host=old.parentElement;
+   old.remove();
+   runtime.mount();
+   return {heroRetained:hero===document.querySelector('#v280-hero > .v307-gpu'),neighborRetained:gallery[1]===document.querySelectorAll('.v298-feature-graphic > .v307-gpu')[1],repaired:!!host.querySelector(':scope > canvas.v307-gpu')&&host.querySelector(':scope > canvas.v307-gpu')!==old,scenes:runtime.state().scenes,count:document.querySelectorAll('.v307-gpu').length};
+ });
+ assert.deepEqual(repair,{heroRetained:true,neighborRetained:true,repaired:true,scenes:8,count:8},'incremental scene repair preserves unaffected canvas identities');
  // Account dialogs should preempt decorative frame work and resume normally when closed.
  await page.waitForFunction(()=>!!window.__SCHOLARK_LAUNCH__?.privacy&&!!window.__SCHOLAVERUM_R299_PLANET__&&!!window.__SCHOLAVERUM_R300_COSMOS__,null,{timeout:15000});
  const paused=await page.evaluate(()=>{
