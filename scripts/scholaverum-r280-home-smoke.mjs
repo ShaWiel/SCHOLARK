@@ -11,7 +11,7 @@ try{
   await page.goto(origin+'/#home',{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>{
     const root=document.querySelector('#v280-editorial-home');
-    return !!root&&!!document.querySelector('#v280-editorial-home .v280-hero')&&document.querySelectorAll('#v280-editorial-home .v280-tool').length===9&&!!document.querySelector('#v280-header-links');
+    return !!root&&!!document.querySelector('#v280-editorial-home .v280-hero')&&document.querySelectorAll('#v280-editorial-home .v280-tool').length===9&&!!document.querySelector('#v55-language');
   },null,{timeout:60000});
   const desktop=await page.evaluate(()=>{
     const root=document.querySelector('#v280-editorial-home'),old=document.querySelector('#v29-home-layer>.v29-shell');
@@ -41,7 +41,8 @@ try{
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('#v280-tab-schools').getAttribute('aria-selected'),'true');
   assert.ok(await page.locator('#v280-app-preview .v280-map').count()===1,'school product visualization must switch');
-  await page.locator('#v280-header-links [data-v280-scroll="v280-tools"]').click();
+  assert.equal(await page.locator('#v280-header-links').count(),0,'Retired homepage navigation must not be mounted');
+  await page.locator('#v280-hero [data-v280-scroll="v280-intro"]').click();
   await page.waitForFunction(()=>scrollY>200,null,{timeout:10000});
   await page.locator('#v55-language').selectOption('nl');
   await page.waitForFunction(()=>document.querySelector('#v280-headline')?.textContent?.includes('Leer grondig.'),null,{timeout:20000});
@@ -57,20 +58,20 @@ try{
       sections:main.querySelectorAll('.v280-panel').length,
       cardsFit:cards.every(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.left>=-2&&r.right<=innerWidth+2}),
       motion:getComputedStyle(main.querySelector('.study-bars i')).animationName,
-      mobileMenu:getComputedStyle(document.querySelector('#v280-header-links')).display
+      mobileMenu:document.querySelector('#v280-header-links')
     };
   });
   assert.ok(mobile.overflow<=8,'mobile horizontal overflow '+mobile.overflow);
   assert.ok(mobile.heroWidth<=392,'mobile hero overflows viewport');
   assert.ok(mobile.cardsFit,'feature cards must be inside mobile viewport');
   assert.equal(mobile.motion,'none','reduced-motion preference must stop marquee');
-  assert.equal(mobile.mobileMenu,'none','mobile topbar must stay uncluttered');
+  assert.equal(mobile.mobileMenu,null,'mobile topbar must stay uncluttered');
   await page.locator('#v280-hero .v280-hero-actions [data-v280-route="ai"]').click();
   await page.waitForFunction(()=>location.hash==='#ai'&&!document.body.classList.contains('v280-home-rebuild'),null,{timeout:20000});
   await page.evaluate(()=>location.hash='#home');
   await page.waitForFunction(()=>document.body.classList.contains('v280-home-rebuild')&&!!document.querySelector('#v280-editorial-home'),null,{timeout:20000});
   assert.equal(await page.locator('#v280-editorial-home').count(),1,'return home must reuse same editorial root');
-  assert.equal(await page.locator('#v280-header-links').count(),1,'return home must not duplicate navigation');
+  assert.equal(await page.locator('#v280-header-links').count(),0,'return home must not restore retired navigation');
   assert.deepEqual(errors,[],'no uncaught browser JavaScript exceptions');
   console.log('PASS r280 homepage rebuild: complete replacement, CSS, CTA, tabs, keyboard, translation, mobile, reduced motion, workspace isolation');
 }finally{await browser.close()}
