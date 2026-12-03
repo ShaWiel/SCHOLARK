@@ -29,7 +29,7 @@ try{
    headingSize:pricing.querySelector('.v41-price-head h2')?.getBoundingClientRect().height,
    headingVisibility:getComputedStyle(pricing.querySelector('.v41-price-head h2')).visibility,
    grid:getComputedStyle(pricing.querySelector('.v41-price-grid')).gridTemplateColumns,
-   nav:nav.find(x=>x.dataset.v280Scroll==='v280-pricing-slot')?.textContent,
+   navCount:nav.length,
    ctaOrder:[...root.children].map(x=>x.id||x.className),
    paidButtons:pricing.querySelectorAll('[data-plan="plus"],[data-plan="pro"]').length};
  });
@@ -45,7 +45,9 @@ try{
  assert.deepEqual(d.cards.map(x=>x.credits),['30 included AI credits/month','750 included AI credits/month','2,500 included AI credits/month']);
  assert.ok(d.cards.every(x=>x.width>280),'pricing cards remain legible on desktop');
  assert.notEqual(d.cards[0].background,d.cards[1].background,'editorial pricing has differentiated dark/cream cards');
- assert.ok(d.nav?.includes('pricing'),'homepage navigation opens the integrated price section');
+ assert.equal(d.navCount,0,'retired topbar section links must remain absent');
+ await page.locator('#v280-pricing-slot .v41-price-head').scrollIntoViewIfNeeded();
+ assert.ok(await page.locator('#v280-pricing-slot .v41-price-head').isVisible(),'integrated pricing remains accessible by scrolling');
  assert.equal(d.paidButtons,2,'Paddle checkout plan ownership remains present');
  assert.ok(d.ctaOrder.indexOf('v280-pricing-slot')<d.ctaOrder.indexOf('v280-start'),'pricing appears before homepage final call to action');
  await page.goto(base+'/#pricing',{waitUntil:'domcontentloaded',timeout:45000});
