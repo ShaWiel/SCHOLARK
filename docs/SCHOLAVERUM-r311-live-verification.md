@@ -1,0 +1,3 @@
+# R311 live verification
+
+Render reports approved application commit `a94905c19368ce0172edbc4582d437c665a5d6ca` live on deployment `dep-dc8bi759fdbs73b7td9g` since 2026-12-03 00:35:26 UTC. Exact main CI 47003465796, CodeQL 47003465810 and release gate 47003465782 passed. Auto deploy remains off. This documentation-only commit triggers the existing read-only production verification workflow; do not redeploy it. No application, database, billing or memory changes. Production smoke result pending. Startup logs report credit service PASS and warnings for geocoder HTTP 629 and Pro trial policy mismatch; these are not resolved by this homepage release.
